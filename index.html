@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nile City</title>
+<title>Abydos — Stargate City</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#1a1408;color:#f3e2b3;font-family:Georgia,serif;overflow:hidden}
@@ -14,7 +14,7 @@ canvas{display:block;touch-action:none}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><b>𓂀 NILE CITY</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span></div>
+<div id="bar"><b>◎ ABYDOS</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span></div>
 <canvas id="c"></canvas><div id="msg"></div>
 <div id="tools"></div>
 <script>
@@ -29,10 +29,10 @@ for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
   grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0};
 }}
 const BUILD={
- road:{n:'Road',c:2,icon:'🛤️'},house:{n:'House',c:10,icon:'🏠'},
- well:{n:'Well',c:15,icon:'💧'},farm:{n:'Farm',c:20,icon:'🌾',grass:1},
- granary:{n:'Granary',c:30,icon:'🏺'},bazaar:{n:'Bazaar',c:25,icon:'🧺'},
- temple:{n:'Temple',c:60,icon:'𓂀'},erase:{n:'Clear',c:0,icon:'🧹'}};
+ road:{n:'Road',c:2,icon:'🛤️'},house:{n:'Dwelling',c:10,icon:'🏠'},
+ well:{n:'Oasis',c:15,icon:'💧'},farm:{n:'Naq. Mine',c:20,icon:'🌾',grass:1},
+ granary:{n:'DHD',c:30,icon:'🏺'},bazaar:{n:'Market',c:25,icon:'🧺'},
+ temple:{n:'Stargate',c:60,icon:'𓂀'},erase:{n:'Clear',c:0,icon:'🧹'}};
 const toolsEl=document.getElementById('tools');
 for(const k in BUILD){const b=document.createElement('button');b.className='tool'+(k==tool?' sel':'');
  b.innerHTML=BUILD[k].icon+' '+BUILD[k].n+'<small>'+BUILD[k].c+' gold</small>';
@@ -52,7 +52,7 @@ function box(x,y,h,top,left,right){const[sx,sy]=iso(x,y);
  ctx.beginPath();ctx.moveTo(sx,sy-h);ctx.lineTo(sx+TW/2,sy+TH/2-h);ctx.lineTo(sx,sy+TH-h);ctx.lineTo(sx-TW/2,sy+TH/2-h);ctx.closePath();ctx.fillStyle=top;ctx.fill();
  ctx.strokeStyle='#0003';ctx.stroke()}
 const walkers=[];
-const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx']
+const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd']
  .forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';SPR[n]=i});
 function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
  const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
@@ -145,14 +145,14 @@ function draw(){
    if(!c.b&&hash(x*5,y*3)>.9){const[sx,sy]=iso(x,y);ctx.fillStyle='#a9832f';
      ctx.beginPath();ctx.ellipse(sx,sy+TH/2,7,3.4,0,0,7);ctx.fill()}}
   if(c.b==='house'){shadow(x,y,26);
-    sprite(['hut','hut','house','villa'][c.lv],x,y,[86,96,108,128][c.lv])}
-  else if(c.b==='well'){shadow(x,y,20);sprite('well',x,y,92)}
-  else if(c.b==='farm'){sprite('farm',x,y,104)}
-  else if(c.b==='granary'){shadow(x,y,24);sprite('granary',x,y,110)}
-  else if(c.b==='bazaar'){shadow(x,y,24);sprite('bazaar',x,y,112)}
-  else if(c.b==='temple'){shadow(x,y,30);sprite('temple',x,y,138)}
+    sprite(['hut','village','house','villa'][c.lv],x,y,[92,128,112,132][c.lv])}
+  else if(c.b==='well'){shadow(x,y,20);sprite('oasis',x,y,110)}
+  else if(c.b==='farm'){sprite('mine',x,y,118)}
+  else if(c.b==='granary'){shadow(x,y,24);sprite('dhd',x,y,104)}
+  else if(c.b==='bazaar'){shadow(x,y,24);sprite('sgbazaar',x,y,118)}
+  else if(c.b==='temple'){shadow(x,y,30);sprite('gate',x,y,150)}
   else if(!c.b&&c.t===1&&hash(x*3,y)>.78){sprite('palms',x,y,84)}
-  else if(!c.b&&c.t===0&&hash(x*9,y*4)>.965){sprite('sphinx',x,y,104)}
+  else if(!c.b&&c.t===0&&hash(x*9,y*4)>.965){sprite('mothership',x,y,150)}
  }
  // walkers sorted by depth
  const ws=[...walkers].sort((a,b)=>(a.px+a.py)-(b.px+b.py));
@@ -191,6 +191,6 @@ function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
 for(let x=4;x<13;x++)put(x,9,'road');
 for(let y=6;y<13;y++)put(8,y,'road');
 put(5,8,'farm');put(5,10,'farm');put(7,8,'house');put(9,8,'house');put(7,10,'house');put(9,10,'well');put(10,8,'bazaar');
-msg('Drag to look around. Tap a tool, tap the land. Houses evolve when walkers reach them.');
+msg('Chevron one encoded. Build Abydos — dwellings evolve when walkers reach them.');
 draw();
 </script></body></html>
