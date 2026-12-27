@@ -528,6 +528,25 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
 });
 // starter village
 function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
+// save / load (per-device, works on iPhone, Android, tablet, desktop)
+function saveGame(){
+ try{localStorage.setItem('stargate-city-save',JSON.stringify({
+  world:world.id,gold,food,naq,goods,grid:grid.map(r=>r.map(c=>({t:c.t,b:c.b,lv:c.lv,occ:c.occ})))
+ }))}catch(e){}
+}
+function loadSave(){
+ try{const s=JSON.parse(localStorage.getItem('stargate-city-save'));
+  if(!s)return false;
+  const w=WORLDS.find(x=>x.id===s.world)||WORLDS[0];
+  loadWorld(w);
+  gold=s.gold;food=s.food;naq=s.naq;goods=s.goods||goods;
+  s.grid.forEach((row,y)=>row.forEach((c,x)=>{
+    if(grid[y]&&grid[y][x])Object.assign(grid[y][x],c)}));
+  return true;
+ }catch(e){return false}
+}
+setInterval(saveGame,8000);
+addEventListener('beforeunload',saveGame);
 loadWorld(WORLDS[0]);
 // animated menu: the game itself, alive behind the title
 (function(){
@@ -624,7 +643,9 @@ skWorld.innerHTML=WORLDS.map((w,i)=>'<option value="'+i+'">'+w.n+' — '+w.show+
 const menuEl=document.getElementById('menu');
 document.getElementById('mCampaign').onclick=()=>{menuEl.style.display='none';skirmish=null;
  document.getElementById('worlds').style.display='block';};
-document.getElementById('mContinue').onclick=()=>{menuEl.style.display='none';};
+document.getElementById('mContinue').onclick=()=>{menuEl.style.display='none';
+ if(loadSave())msg('Welcome back to '+world.n+'. Your city kept growing in your absence — well, it waited.');
+ else msg('No saved city yet. This is Abydos — make it yours.');};
 document.getElementById('mSkirmish').onclick=()=>{
  const o=document.getElementById('skirmishOpts');
  o.style.display=o.style.display==='none'?'flex':'none';};
