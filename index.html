@@ -9,12 +9,12 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#1a1408;color:#f3e2b3;font-family:Georgia,serif;overflow:hidden}
-#bar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:linear-gradient(#3a2c12,#241a08);border-bottom:2px solid #c9a227;font-size:14px}
+#bar{display:flex;gap:5px;align-items:center;padding:4px 6px;padding-top:calc(4px + env(safe-area-inset-top));background:linear-gradient(#3a2c12,#241a08);border-bottom:2px solid #c9a227;font-size:12px;overflow-x:auto;white-space:nowrap}
 #bar b{color:#ffd75e;letter-spacing:1px}
-.stat{background:#0006;padding:3px 8px;border-radius:6px}
+.stat{background:#0006;padding:2px 6px;border-radius:6px;flex:0 0 auto}
 canvas{display:block;touch-action:none}
-#tools{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:8px;background:linear-gradient(#241a08,#3a2c12);border-top:2px solid #c9a227;overflow-x:auto}
-.tool{flex:0 0 auto;background:#4a3814;color:#f3e2b3;border:2px solid #8a6d1f;border-radius:10px;padding:8px 10px;font-family:Georgia,serif;font-size:13px;text-align:center;min-width:64px}
+#tools{position:fixed;bottom:0;left:0;right:0;display:flex;gap:5px;padding:5px 6px;padding-bottom:calc(5px + env(safe-area-inset-bottom));background:linear-gradient(#241a08,#3a2c12);border-top:2px solid #c9a227;overflow-x:auto}
+.tool{flex:0 0 auto;background:#4a3814;color:#f3e2b3;border:2px solid #8a6d1f;border-radius:9px;padding:5px 8px;font-family:Georgia,serif;font-size:12px;text-align:center;min-width:56px}
 .tool.sel{border-color:#ffd75e;background:#6b521c;color:#fff}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
@@ -65,7 +65,7 @@ canvas{display:block;touch-action:none}
 <div id="tools"></div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-110}addEventListener('resize',rs);rs();
+let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-84}addEventListener('resize',rs);rs();
 const GW=42,GH=42,TW=64,TH=32;
 let cam={x:W/2,y:40},zoom=1,gold=500,food=60,naq=0,goods={pottery:0,beer:0,linen:0,flax:0,clay:0},tool='house',tick=0,staffing=1,popNow=0;
 // tile: 0 sand,1 grass(floodplain),2 water,3 road ; build: null|type
