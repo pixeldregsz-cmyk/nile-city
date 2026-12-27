@@ -16,6 +16,31 @@ canvas{display:block;touch-action:none}
 </style></head><body>
 <div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span></div>
 <canvas id="c"></canvas><div id="msg"></div>
+<div id="menu" style="position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#2b1f0a,#0d0803 75%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center">
+ <div style="font-size:44px;color:#ffd75e;text-shadow:0 0 24px #c9a22788;letter-spacing:3px">◎ STARGATE CITY</div>
+ <div style="color:#d8b95c;font-size:15px;margin-bottom:10px">Build like Pharaoh. Fight like SG-1.</div>
+ <button class="menubtn" id="mCampaign" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521c,#4a3814);color:#fff;border:2px solid #ffd75e;border-radius:12px">📜 Campaign — 20 Worlds</button>
+ <button class="menubtn" id="mSkirmish" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521c,#4a3814);color:#fff;border:2px solid #ffd75e;border-radius:12px">⚔️ Skirmish</button>
+ <button class="menubtn" id="mContinue" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#4a3814,#33260e);color:#f3e2b3;border:2px solid #8a6d1f;border-radius:12px">▶ Continue City</button>
+ <div id="skirmishOpts" style="display:none;flex-direction:column;gap:10px;align-items:center;width:min(360px,90vw)">
+  <label style="color:#d8b95c">World <select id="skWorld" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%"></select></label>
+  <label style="color:#d8b95c">Enemy <select id="skEnemy" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+   <option value="goauld">Goa'uld — Jaffa raids</option>
+   <option value="wraith">Wraith — cullings</option>
+   <option value="ori">Ori — Prior crusade</option>
+   <option value="lucian">Lucian Alliance — raiders</option>
+   <option value="none">None — peaceful build</option></select></label>
+  <label style="color:#d8b95c">Difficulty <select id="skDiff" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+   <option value="1">Easy — raids every ~4 min</option>
+   <option value="2" selected>Normal — raids every ~2.5 min</option>
+   <option value="3">Hard — raids every ~90 sec</option>
+   <option value="4">Apophis — good luck</option></select></label>
+  <label style="color:#d8b95c">Starting gold <select id="skGold" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+   <option value="300">300 — lean</option><option value="500" selected>500 — standard</option>
+   <option value="1000">1000 — rich</option><option value="2500">2500 — System Lord</option></select></label>
+  <button id="skStart" style="width:100%;padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#8a2c1c,#5e1c10);color:#fff;border:2px solid #ff9d6b;border-radius:12px">⚔️ Begin Skirmish</button>
+ </div>
+</div>
 <div id="worlds" style="position:fixed;top:44px;left:0;right:0;display:none;background:#1a1408f2;border-bottom:2px solid #c9a227;padding:10px;max-height:62vh;overflow-y:auto;z-index:9"></div>
 <div id="tools"></div>
 <script>
@@ -48,6 +73,20 @@ const WORLDS=[
  {id:'egypt1939',n:'Giza 1939',show:'Origins',terrain:'desert-dig',goal:'Gold 1500',desc:'The gate is dug from the sand. Catherine Langford watches.'},
 ];
 let world=WORLDS[0];
+let skirmish=null;const raiders=[];
+function startRaid(){
+ if(!skirmish||skirmish.enemy==='none')return;
+ const n=2+skirmish.diff+Math.floor(tick/4000);
+ const names={goauld:'Jaffa raid',wraith:'Wraith culling',ori:'Ori crusade',lucian:'Lucian raiders'};
+ msg('⚔️ '+names[skirmish.enemy]+' incoming — '+n+' hostiles through the gate!');
+ for(let i=0;i<n;i++){
+  // spawn at map edge, walk toward nearest building
+  const edge=Math.floor(Math.random()*4);
+  let x=edge===0?0:edge===1?GW-1:Math.floor(Math.random()*GW);
+  let y=edge===2?0:edge===3?GH-1:Math.floor(Math.random()*GH);
+  raiders.push({x,y,px:x,py:y,hp:3+skirmish.diff,ph:Math.random()*6,atk:0});
+ }
+}
 function genTerrain(kind){
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
   let t=0;const r=Math.random();
@@ -185,6 +224,33 @@ function stepWalkers(){
 }
 function sim(){
  tick++;
+ if(skirmish&&skirmish.enemy!=='none'){
+  const interval=[0,14400,9000,5400,3000][skirmish.diff];
+  if(tick>1800&&tick%interval===0)startRaid();
+ }
+ // raiders hunt buildings; barracks defenders fight back
+ for(let i=raiders.length-1;i>=0;i--){const r=raiders[i];r.ph+=.3;
+  if(tick%6===0){
+   let best=null,bd=1e9;
+   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(grid[y][x].b){
+     const d=Math.abs(x-r.x)+Math.abs(y-r.y);if(d<bd){bd=d;best=[x,y]}}
+   if(best){
+     if(bd<=1){r.atk++;
+       if(r.atk>90){const c=grid[best[1]][best[0]];
+         msg('💥 Raiders destroyed your '+(BUILD[c.b]?BUILD[c.b].n:c.b)+'!');
+         c.b=null;c.lv=0;r.atk=0;}
+     }else{
+       if(best[0]>r.x)r.x++;else if(best[0]<r.x)r.x--;
+       else if(best[1]>r.y)r.y++;else if(best[1]<r.y)r.y--;
+     }
+   }
+   // defender fire from barracks in range 4
+   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
+     if(grid[y][x].b==='barracks'&&Math.abs(x-r.x)+Math.abs(y-r.y)<=4&&Math.random()<.3)r.hp--;
+   if(r.hp<=0){raiders.splice(i,1);gold+=15;msg('Hostile down. +15 gold salvage.');}
+  }
+  r.px+=(r.x-r.px)*.12;r.py+=(r.y-r.py)*.12;
+ }
  if(tick%20===0){ // spawn service walkers from buildings on roads
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
    const kind={well:'water',bazaar:'food',temple:'priest'}[c.b];
@@ -310,6 +376,14 @@ function draw(){
    ctx.restore();
   }
  }
+ for(const r of raiders){const[sx,sy]=iso(r.px,r.py);const bob=Math.abs(Math.sin(r.ph))*2.4*zoom;
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,9*zoom,4*zoom,0,0,7);ctx.fill();
+  const img=SPR[skirmish&&skirmish.enemy==='wraith'?'w-villager':'w-jaffa'];
+  if(img&&img.complete&&img.naturalWidth){const h=54*zoom,wd=h*img.naturalWidth/img.naturalHeight;
+   ctx.drawImage(img,sx-wd/2,sy+TH/2*zoom-h-bob,wd,h);}
+  ctx.fillStyle='#c0392b';ctx.fillRect(sx-12*zoom,sy+TH/2*zoom-60*zoom,24*zoom,4*zoom);
+  ctx.fillStyle='#7ee787';ctx.fillRect(sx-12*zoom,sy+TH/2*zoom-60*zoom,24*zoom*Math.max(0,r.hp/8),4*zoom);
+ }
  requestAnimationFrame(()=>{sim();stepWalkers();draw()});
 }
 let drag=null,moved=false;const pointers=new Map();let pinch=null;
@@ -360,5 +434,23 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
 // starter village
 function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
 loadWorld(WORLDS[0]);
+const skWorld=document.getElementById('skWorld');
+skWorld.innerHTML=WORLDS.map((w,i)=>'<option value="'+i+'">'+w.n+' — '+w.show+'</option>').join('');
+const menuEl=document.getElementById('menu');
+document.getElementById('mCampaign').onclick=()=>{menuEl.style.display='none';skirmish=null;
+ document.getElementById('worlds').style.display='block';};
+document.getElementById('mContinue').onclick=()=>{menuEl.style.display='none';};
+document.getElementById('mSkirmish').onclick=()=>{
+ const o=document.getElementById('skirmishOpts');
+ o.style.display=o.style.display==='none'?'flex':'none';};
+document.getElementById('skStart').onclick=()=>{
+ skirmish={enemy:document.getElementById('skEnemy').value,
+  diff:+document.getElementById('skDiff').value};
+ menuEl.style.display='none';
+ loadWorld(WORLDS[+skWorld.value]);
+ gold=+document.getElementById('skGold').value;
+ document.getElementById('gold').textContent=gold;
+ msg('⚔️ Skirmish on '+world.n+'. Build barracks — first raid is coming.');
+};
 draw();
 </script></body></html>
