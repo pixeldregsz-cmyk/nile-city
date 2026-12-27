@@ -31,6 +31,7 @@ canvas{display:block;touch-action:none}
   </div>
   <button id="mCampaign" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521cee,#4a3814ee);color:#fff;border:2px solid #ffd75e;border-radius:12px;box-shadow:0 4px 18px #000a">Campaign — 20 Worlds</button>
   <button id="mSkirmish" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521cee,#4a3814ee);color:#fff;border:2px solid #ffd75e;border-radius:12px;box-shadow:0 4px 18px #000a">Skirmish</button>
+  <button id="mTutorial" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#4a3814ee,#33260eee);color:#f3e2b3;border:2px solid #8a6d1f;border-radius:12px;box-shadow:0 4px 18px #000a">How to Play</button>
   <button id="mContinue" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#4a3814ee,#33260eee);color:#f3e2b3;border:2px solid #8a6d1f;border-radius:12px;box-shadow:0 4px 18px #000a">Continue City</button>
   <div id="skirmishOpts" style="display:none;flex-direction:column;gap:10px;align-items:center;width:min(360px,90vw);background:#1a1408e8;border:2px solid #c9a227;border-radius:14px;padding:14px;max-height:52vh;overflow-y:auto">
    <label style="color:#d8b95c;width:100%">World <select id="skWorld" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%"></select></label>
@@ -60,6 +61,21 @@ canvas{display:block;touch-action:none}
  <div id="dialChevrons" style="font-size:30px;letter-spacing:10px;color:#5e4300"></div>
  <img id="dialGate" src="sprites/gate.png" style="width:min(300px,72vw);filter:drop-shadow(0 0 34px #2e86c1)">
  <div id="dialMsg" style="color:#d8b95c;font-size:15px"></div>
+</div>
+<div id="tutorial" style="position:fixed;inset:0;z-index:25;display:none;background:#0d0803f2;overflow-y:auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#f3e2b3;font-size:16px;line-height:1.55">
+ <div style="max-width:560px;margin:0 auto">
+ <h2 style="color:#ffd75e;text-align:center;letter-spacing:2px">HOW TO PLAY</h2>
+ <p><b style="color:#ffd75e">The idea.</b> Pharaoh, but Stargate. Build a living city: roads, homes, water, food, goods, services. Houses evolve when their needs are met — and devolve when they aren't.</p>
+ <p><b style="color:#ffd75e">First steps.</b> Lay roads (drag to paint). Place Dwellings beside them. Settlers arrive through the Stargate and move in. Add an Oasis (water) and a Market (food) so homes grow.</p>
+ <p><b style="color:#ffd75e">Workers.</b> Every building needs staff — 40% of your population works. The ⚒️ counter warns when you're short. More homes = more workers.</p>
+ <p><b style="color:#ffd75e">Industry chains.</b> Clay Pit → Pottery. Grain → Brewery. Flax Farm → Weaver. Cottages demand pottery; manors demand beer + linen, a school, and a theatre.</p>
+ <p><b style="color:#ffd75e">Naquadah & gold.</b> Mine naquadah in the hills. Export it through the Stargate for gold, or forge it into more gold. Houses pay monthly taxes — a Tax Office collects 60% more.</p>
+ <p><b style="color:#ffd75e">Using the Stargate.</b> Tap the world name at top-left (◎ ABYDOS ▾) to dial another world. Chevrons encode, the wormhole opens, and you step through — treasury and goods travel with you. Settlers also arrive through your gate, and naquadah exports leave through it. No gate, no trade.</p>
+ <p><b style="color:#ffd75e">Services.</b> Shrine (religion), Infirmary (health — cottages need it), Scribe School + Theatre (manors need both), Fire Watch (dense cities burn without it).</p>
+ <p><b style="color:#ffd75e">Skirmish.</b> Main menu → Skirmish. Pick world, enemy, difficulty, aggression, win condition. Goa'uld hunt your gate, Wraith hunt your people, Ori burn homes, Lucian loot gold. Jaffa Barracks defend — build them before the first raid.</p>
+ <p><b style="color:#ffd75e">Controls.</b> Tap to build, drag to paint roads, pinch to zoom, drag empty ground to pan. Your city autosaves on this device.</p>
+ <button id="tutClose" style="width:100%;padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521c,#4a3814);color:#fff;border:2px solid #ffd75e;border-radius:12px;margin-top:10px">Back</button>
+ </div>
 </div>
 <div id="worlds" style="position:fixed;top:44px;left:0;right:0;display:none;background:#1a1408f2;border-bottom:2px solid #c9a227;padding:10px;max-height:62vh;overflow-y:auto;z-index:9"></div>
 <div id="tools"></div>
@@ -191,10 +207,31 @@ const BUILD={
  firewatch:{n:'Fire Watch',c:25,icon:'🪣'},taxoffice:{n:'Tax Office',c:30,icon:'⚖️'},
  erase:{n:'Clear',c:0,icon:'🧹'}};
 const toolsEl=document.getElementById('tools');
-for(const k in BUILD){const b=document.createElement('button');b.className='tool'+(k==tool?' sel':'');
- b.innerHTML=BUILD[k].icon+' '+BUILD[k].n+'<small>'+BUILD[k].c+' gold</small>';
- b.onclick=()=>{tool=k;document.querySelectorAll('.tool').forEach(e=>e.classList.remove('sel'));b.classList.add('sel')};
- toolsEl.appendChild(b);}
+const CATS={
+ '🏠 City':['road','house','well','bazaar','granary','erase'],
+ '☀️ Services':['shrine','infirmary','school','theatre','firewatch','taxoffice'],
+ '🌾 Farming':['farm','flax','claypit'],
+ '🏺 Industry':['pottery','brewery','weaver','mine','forge'],
+ '⚔️ Gate & War':['temple','barracks']};
+let curCat='🏠 City';
+function renderTools(){
+ toolsEl.innerHTML='';
+ for(const cat in CATS){const b=document.createElement('button');
+  b.className='tool'+(cat===curCat?' sel':'');
+  b.style.cssText='font-weight:bold;background:'+(cat===curCat?'#8a6d1f':'#33260e');
+  b.textContent=cat;
+  b.onclick=()=>{curCat=cat;renderTools()};
+  toolsEl.appendChild(b);}
+ const sep=document.createElement('div');
+ sep.style.cssText='flex:0 0 auto;width:2px;background:#c9a227;margin:2px 2px';
+ toolsEl.appendChild(sep);
+ for(const k of CATS[curCat]){if(!BUILD[k])continue;
+  const b=document.createElement('button');b.className='tool'+(k==tool?' sel':'');
+  b.innerHTML=BUILD[k].icon+' '+BUILD[k].n+'<small>'+BUILD[k].c+' gold</small>';
+  b.onclick=()=>{tool=k;renderTools()};
+  toolsEl.appendChild(b);}
+}
+renderTools();
 function msg(s){const m=document.getElementById('msg');m.textContent=s;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,2200)}
 function iso(x,y){return[cam.x+(x-y)*TW/2*zoom,cam.y+(x+y)*TH/2*zoom]}
 function pick(px,py){const dx=(px-cam.x)/zoom,dy=(py-cam.y)/zoom;
@@ -689,6 +726,8 @@ document.getElementById('mCampaign').onclick=()=>{menuEl.style.display='none';sk
 document.getElementById('mContinue').onclick=()=>{menuEl.style.display='none';
  if(loadSave())msg('Welcome back to '+world.n+'. Your city kept growing in your absence — well, it waited.');
  else msg('No saved city yet. This is Abydos — make it yours.');};
+document.getElementById('mTutorial').onclick=()=>{document.getElementById('tutorial').style.display='block'};
+document.getElementById('tutClose').onclick=()=>{document.getElementById('tutorial').style.display='none'};
 document.getElementById('mSkirmish').onclick=()=>{
  const o=document.getElementById('skirmishOpts');
  o.style.display=o.style.display==='none'?'flex':'none';};
