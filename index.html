@@ -19,7 +19,7 @@ canvas{display:block;touch-action:none}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span><span class="stat" id="ratings">🏛️0 💰0 ◎0</span><span class="stat" id="snd" style="cursor:pointer">🔇</span></div>
+<div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span><span class="stat" id="ratings">🏛️0 💰0 ◎0</span><span class="stat" id="snd" style="cursor:pointer">🔇</span><span class="stat" id="homeBtn" style="cursor:pointer">⌂</span></div>
 <canvas id="c"></canvas><div id="msg"></div>
 <div id="menu" style="position:fixed;inset:0;z-index:20;overflow:hidden;background:#0d0803">
  <canvas id="menuBg" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -62,8 +62,8 @@ canvas{display:block;touch-action:none}
  <img id="dialGate" src="sprites/gate.png" style="width:min(300px,72vw);filter:drop-shadow(0 0 34px #2e86c1)">
  <div id="dialMsg" style="color:#d8b95c;font-size:15px"></div>
 </div>
-<div id="info" style="position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:12;display:none;background:#1a1408f0;border:2px solid #c9a227;border-radius:12px;padding:10px 14px;color:#f3e2b3;font-size:14px;line-height:1.45"></div>
-<div id="tutorial" style="position:fixed;inset:0;z-index:25;display:none;background:#0d0803f2;overflow-y:auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#f3e2b3;font-size:16px;line-height:1.55">
+<div id="info" style="position:fixed;left:8px;right:8px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:12;display:none;background:#1a1408f0;border:2px solid #c9a227;border-radius:12px;padding:10px 14px;color:#f3e2b3;font-size:14px;line-height:1.45"></div>
+<div id="tutorial" style="position:fixed;inset:0;z-index:25;display:none;background:#0d0803;overflow-y:auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#f3e2b3;font-size:16px;line-height:1.55">
  <div style="max-width:560px;margin:0 auto">
  <h2 style="color:#ffd75e;text-align:center;letter-spacing:2px">HOW TO PLAY</h2>
  <p><b style="color:#ffd75e">The idea.</b> Pharaoh, but Stargate. Build a living city: roads, homes, water, food, goods, services. Houses evolve when their needs are met — and devolve when they aren't.</p>
@@ -335,6 +335,12 @@ function beep(freq,dur,type){
  }catch(e){}
 }
 document.addEventListener('click',e=>{
+ if(e.target&&e.target.id==='homeBtn'){
+  let cx=20,cy=20;
+  outer:for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
+    if(grid[y][x].b==='temple'){cx=x;cy=y;break outer}
+  cam.x=W/2-(cx-cy)*TW/2*zoom;cam.y=H/2.6-(cx+cy)*TH/2*zoom;
+ }
  if(e.target&&e.target.id==='snd'){
   soundOn=!soundOn;
   e.target.textContent=soundOn?'🔊':'🔇';
@@ -667,7 +673,7 @@ function draw0(){
   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,9*zoom,4*zoom,0,0,7);ctx.fill();
   const img=SPR[{water:'w-water',food:'w-food',priest:'w-priest'}[w.kind]];
   if(img&&img.complete&&img.naturalWidth){
-   const h=34*zoom,wd=h*img.naturalWidth/img.naturalHeight;
+   const h=27*zoom,wd=h*img.naturalWidth/img.naturalHeight;
    ctx.save();
    if(w.dir===1){ctx.translate(sx*2,0);ctx.scale(-1,1)}
    ctx.drawImage(img,sx-wd/2,sy+TH/2*zoom-h-bob,wd,h);
@@ -678,7 +684,7 @@ function draw0(){
   const bob=Math.abs(Math.sin(m.ph))*1.1*zoom;
   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,7*zoom,3*zoom,0,0,7);ctx.fill();
   const img=SPR['w-villager'];
-  if(img&&img.complete&&img.naturalWidth){const h=34*zoom,wd=h*img.naturalWidth/img.naturalHeight;
+  if(img&&img.complete&&img.naturalWidth){const h=27*zoom,wd=h*img.naturalWidth/img.naturalHeight;
    ctx.drawImage(img,sx-wd/2,sy+TH/2*zoom-h-bob,wd,h);}}
  for(const r of raiders){const[sx,sy]=iso(r.px,r.py);const bob=Math.abs(Math.sin(r.ph))*2.4*zoom;
   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,9*zoom,4*zoom,0,0,7);ctx.fill();
