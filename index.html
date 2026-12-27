@@ -251,7 +251,7 @@ function box(x,y,h,top,left,right){const[sx,sy]=iso(x,y);
  ctx.beginPath();ctx.moveTo(sx,sy-h);ctx.lineTo(sx+TW/2,sy+TH/2-h);ctx.lineTo(sx,sy+TH-h);ctx.lineTo(sx-TW/2,sy+TH/2-h);ctx.closePath();ctx.fillStyle=top;ctx.fill();
  ctx.strokeStyle='#0003';ctx.stroke()}
 const walkers=[];
-const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium','shrine','infirmary','school','theatre','firewatch','architect','taxoffice','guardpost']
+const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium','shrine','infirmary','school','theatre','firewatch','architect','taxoffice','guardpost','dwelling0','dwelling1','dwelling2','dwelling3']
  .forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';SPR[n]=i});
 function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
  const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
@@ -556,7 +556,7 @@ function draw0(){
    if(!c.b&&hash(x*5,y*3)>.9){const[sx,sy]=iso(x,y);ctx.fillStyle='#a9832f';
      ctx.beginPath();ctx.ellipse(sx,sy+TH/2,7,3.4,0,0,7);ctx.fill()}}
   if(c.b==='house'){shadow(x,y,26);
-    sprite(['hut','village','house','villa'][c.lv],x,y,[92,128,112,132][c.lv])}
+    sprite(['dwelling0','dwelling1','dwelling2','dwelling3'][c.lv],x,y,[88,104,118,134][c.lv])}
   else if(c.b==='well'){shadow(x,y,20);sprite('oasis',x,y,110)}
   else if(c.b==='farm'){sprite('farm',x,y,108)}
   else if(c.b==='mine'){shadow(x,y,24);sprite('mine',x,y,118)}
