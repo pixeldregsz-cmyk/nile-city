@@ -38,6 +38,17 @@ canvas{display:block;touch-action:none}
   <label style="color:#d8b95c">Starting gold <select id="skGold" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
    <option value="300">300 — lean</option><option value="500" selected>500 — standard</option>
    <option value="1000">1000 — rich</option><option value="2500">2500 — System Lord</option></select></label>
+  <label style="color:#d8b95c">Aggression <select id="skAggro" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+   <option value="0">Passive — they watch, rarely strike</option>
+   <option value="1" selected>Normal — raids on schedule</option>
+   <option value="2">Aggressive — frequent, bigger raids</option>
+   <option value="3">Relentless — they want you gone</option></select></label>
+  <label style="color:#d8b95c">Win condition <select id="skWin" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+   <option value="survive">Survive 10 raids</option>
+   <option value="pop">Reach population 500</option>
+   <option value="gold">Amass 3000 gold</option>
+   <option value="export">Export 200 naquadah</option>
+   <option value="sandbox">Sandbox — no win, just build</option></select></label>
   <button id="skStart" style="width:100%;padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#8a2c1c,#5e1c10);color:#fff;border:2px solid #ff9d6b;border-radius:12px">⚔️ Begin Skirmish</button>
  </div>
 </div>
@@ -76,7 +87,7 @@ let world=WORLDS[0];
 let skirmish=null;const raiders=[];
 function startRaid(){
  if(!skirmish||skirmish.enemy==='none')return;
- const n=2+skirmish.diff+Math.floor(tick/4000);
+ const n=2+skirmish.diff+(skirmish.aggro||1)*2+Math.floor(tick/4000);
  const names={goauld:'Jaffa raid',wraith:'Wraith culling',ori:'Ori crusade',lucian:'Lucian raiders'};
  msg('⚔️ '+names[skirmish.enemy]+' incoming — '+n+' hostiles through the gate!');
  for(let i=0;i<n;i++){
@@ -228,9 +239,18 @@ function stepWalkers(){
 }
 function sim(){
  tick++;
+ if(skirmish&&!skirmish.won&&tick%300===0){
+  const w=skirmish.win;
+  if((w==='pop'&&popNow>=500)||(w==='gold'&&gold>=3000)||
+     (w==='export'&&(skirmish.exported||0)>=200)||
+     (w==='survive'&&(skirmish.raidsSurvived||0)>=10)){
+    skirmish.won=true;
+    msg('🏆 VICTORY on '+world.n+'! The gate is yours. Keep building or start a new skirmish.',6000);
+  }
+ }
  if(skirmish&&skirmish.enemy!=='none'){
-  const interval=[0,14400,9000,5400,3000][skirmish.diff];
-  if(tick>1800&&tick%interval===0)startRaid();
+  const interval=Math.round([0,14400,9000,5400,3000][skirmish.diff]/[0.45,1,1.7,2.6][skirmish.aggro||1]);
+  if(tick>1800&&tick%interval===0){startRaid();skirmish.raidsSurvived=(skirmish.raidsSurvived||0)+1;}
  }
  // raiders hunt buildings; barracks defenders fight back
  for(let i=raiders.length-1;i>=0;i--){const r=raiders[i];r.ph+=.3;
@@ -288,7 +308,7 @@ function sim(){
    if(c.b==='house')tax+=[0,1,3,7][c.lv];
    if(c.b==='temple')hasGate=true;}
   gold+=tax;
-  if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;
+  if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;if(skirmish)skirmish.exported=(skirmish.exported||0)+sold;
    msg('Gate trade: '+sold+' naquadah exported for '+(sold*6)+' gold. Taxes +'+tax+'.');}
   else if(tax>0)msg('Taxes collected: +'+tax+' gold.'+(hasGate?'':' Build a Stargate to export naquadah.'));
  }
@@ -478,7 +498,9 @@ document.getElementById('mSkirmish').onclick=()=>{
  o.style.display=o.style.display==='none'?'flex':'none';};
 document.getElementById('skStart').onclick=()=>{
  skirmish={enemy:document.getElementById('skEnemy').value,
-  diff:+document.getElementById('skDiff').value};
+  diff:+document.getElementById('skDiff').value,
+  aggro:+document.getElementById('skAggro').value,
+  win:document.getElementById('skWin').value,raidsSurvived:0,exported:0,won:false};
  menuEl.style.display='none';
  loadWorld(WORLDS[+skWorld.value]);
  gold=+document.getElementById('skGold').value;
