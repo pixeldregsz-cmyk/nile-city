@@ -14,8 +14,9 @@ canvas{display:block;touch-action:none}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><b>◎ ABYDOS</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span></div>
+<div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span></div>
 <canvas id="c"></canvas><div id="msg"></div>
+<div id="worlds" style="position:fixed;top:44px;left:0;right:0;display:none;background:#1a1408f2;border-bottom:2px solid #c9a227;padding:10px;max-height:62vh;overflow-y:auto;z-index:9"></div>
 <div id="tools"></div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -24,6 +25,86 @@ const GW=42,GH=42,TW=64,TH=32;
 let cam={x:W/2,y:40},zoom=1,gold=500,food=60,naq=0,tool='house',tick=0,staffing=1,popNow=0;
 // tile: 0 sand,1 grass(floodplain),2 water,3 road ; build: null|type
 const grid=[];
+const WORLDS=[
+ {id:'abydos',n:'Abydos',show:'Movie · SG-1',terrain:'desert-river',goal:'Pop 300 · export 100 naquadah',desc:'Ra is dead. Kasuf\'s people mine naquadah under the pyramid.'},
+ {id:'chulak',n:'Chulak',show:'SG-1',terrain:'forest',goal:'Pop 400 · 3 Jaffa barracks',desc:'Apophis\' Jaffa homeworld. Teal\'c was born here.'},
+ {id:'cimmeria',n:'Cimmeria',show:'SG-1',terrain:'north-forest',goal:'Pop 300 · keep the Hammer standing',desc:'Norse world under Asgard protection. Thor watches.'},
+ {id:'landlight',n:'Land of Light',show:'SG-1',terrain:'split',goal:'Pop 250',desc:'Half eternal light, half darkness. Tuplo\'s people.'},
+ {id:'tollana',n:'Tollana',show:'SG-1',terrain:'advanced',goal:'Pop 500 · gold 2000',desc:'The Tollan share nothing. Build worthy of them.'},
+ {id:'dakara',n:'Dakara',show:'SG-1',terrain:'temple-mountain',goal:'Pop 600 · Stargate + 4 barracks',desc:'Sacred heart of the Free Jaffa. Ancient superweapon sleeps below.'},
+ {id:'kheb',n:'Kheb',show:'SG-1',terrain:'mist-valley',goal:'Pop 200 · no barracks',desc:'The Goa\'uld fear this place. Oma Desala waits.'},
+ {id:'langara',n:'Langara',show:'SG-1',terrain:'industrial',goal:'Export 150 naquadah',desc:'Jonas Quinn\'s world. Three nations, one naquadria vein.'},
+ {id:'camelot',n:'Camelot',show:'SG-1 · Ori',terrain:'medieval',goal:'Pop 400',desc:'Arthur\'s village. The Priors are coming.'},
+ {id:'heliopolis',n:'Heliopolis',show:'SG-1',terrain:'coast',goal:'Pop 250 · gold 1500',desc:'Repository of the four great races.'},
+ {id:'athos',n:'Athos',show:'Atlantis',terrain:'forest',goal:'Pop 300 · survive cullings',desc:'Teyla\'s people. The Wraith cull here.'},
+ {id:'atlantis',n:'Atlantis · Lantea',show:'Atlantis',terrain:'ocean-city',goal:'Pop 800 · gold 3000',desc:'The Ancient city-ship on an endless ocean.'},
+ {id:'genii',n:'Genii Homeworld',show:'Atlantis',terrain:'farmland',goal:'Pop 450 · export 100',desc:'Farmers on the surface. An army underneath.'},
+ {id:'sateda',n:'Sateda',show:'Atlantis',terrain:'ruins',goal:'Rebuild: pop 400',desc:'Ronon\'s world, culled to ruin. Bring it back.'},
+ {id:'midway',n:'Midway Station',show:'Atlantis',terrain:'station',goal:'Gold 2500',desc:'Two gates between galaxies. Hold the bridge.'},
+ {id:'icarus',n:'Icarus Base',show:'Universe',terrain:'mountain-core',goal:'Dial the 9th chevron',desc:'Naquadria core. The planet will not wait.'},
+ {id:'destiny',n:'Destiny',show:'Universe',terrain:'ship',goal:'Pop 200 · gold 2000',desc:'An Ancient ship older than Atlantis. Keep her flying.'},
+ {id:'novus',n:'Novus',show:'Universe',terrain:'frontier',goal:'Pop 500',desc:'Colony of Destiny\'s descendants.'},
+ {id:'celestis',n:'Celestis',show:'Ark of Truth',terrain:'ori',goal:'Pop 500',desc:'City of the Ori. Hallowed are the Ori.'},
+ {id:'egypt1939',n:'Giza 1939',show:'Origins',terrain:'desert-dig',goal:'Gold 1500',desc:'The gate is dug from the sand. Catherine Langford watches.'},
+];
+let world=WORLDS[0];
+function genTerrain(kind){
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+  let t=0;const r=Math.random();
+  const riverEdge=5+Math.round(Math.sin(y*.16)*2.2+Math.sin(y*.05)*1.4);
+  if(kind==='desert-river'||kind==='desert-dig'){
+    if(x<riverEdge)t=2;else if(x<riverEdge+4)t=1;
+    else if(x<riverEdge+6&&r<.5)t=1;
+    else if(x>GW-9&&r<.55)t=4;else if(r<.015)t=1;
+  }else if(kind==='forest'||kind==='north-forest'||kind==='mist-valley'||kind==='frontier'){
+    t=r<.62?1:(r<.72?4:0);
+    if(Math.abs(x-y)<2&&r<.8)t=2; // river diagonal
+  }else if(kind==='split'){
+    t=x<GW/2?(r<.5?1:0):(r<.3?4:0);
+    if(Math.abs(x-GW/2)<1)t=2;
+  }else if(kind==='ocean-city'||kind==='station'||kind==='ship'){
+    t=r<.85?2:1; if(x>14&&x<28&&y>14&&y<28)t=r<.8?1:0;
+  }else if(kind==='farmland'||kind==='medieval'||kind==='advanced'||kind==='ori'){
+    t=r<.55?1:(r<.62?2:0);
+  }else if(kind==='coast'){
+    t=x<10+Math.round(Math.sin(y*.2)*3)?2:(r<.5?1:0);
+  }else{ // temple-mountain, industrial, ruins, mountain-core
+    t=r<.4?4:(r<.55?1:0);
+    if(Math.abs(x-8)<2)t=2;
+  }
+  grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0};
+ }
+}
+function loadWorld(w){
+ world=w;genTerrain(w.terrain);walkers.length=0;
+ gold=500;food=60;naq=0;
+ document.getElementById('worldName').textContent='◎ '+w.n.toUpperCase()+' ▾';
+ document.title=w.n+' — Stargate City';
+ // starter settlement near center on buildable land
+ let cx=20,cy=20;
+ outer:for(let rad=0;rad<14;rad++)for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){
+   const x=20+dx,y=20+dy;
+   if(x>4&&y>4&&x<GW-6&&y<GH-6&&grid[y][x].t!==2&&grid[y][x].t!==4){cx=x;cy=y;break outer}}
+ for(let x=cx-5;x<cx+6;x++){grid[cy][x].t=3;grid[cy][x].b=null}
+ for(let y=cy-4;y<cy+5;y++){grid[y][cx].t=3;grid[y][cx].b=null}
+ const place=(x,y,b)=>{if(grid[y]&&grid[y][x]&&grid[y][x].t!==2){grid[y][x].t=grid[y][x].t===3?0:grid[y][x].t;grid[y][x].b=b}};
+ place(cx-1,cy-1,'house');place(cx+1,cy-1,'house');place(cx-1,cy+1,'house');place(cx+1,cy+1,'house');
+ place(cx+2,cy-1,'well');place(cx+3,cy+1,'bazaar');place(cx+4,cy-1,'temple');
+ // farms on nearest grass
+ let farms=0;
+ for(let rad=2;rad<12&&farms<3;rad++)for(let dy=-rad;dy<=rad&&farms<3;dy++)for(let dx=-rad;dx<=rad&&farms<3;dx++){
+   const x=cx+dx,y=cy+dy;
+   if(x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===1&&!grid[y][x].b){grid[y][x].b='farm';farms++}}
+ cam.x=W/2-(cx-cy)*TW/2*zoom;cam.y=H/2.6-(cx+cy)*TH/2*zoom;
+ msg(w.n+' — '+w.desc+' Goal: '+w.goal);
+}
+const worldsEl=document.getElementById('worlds');
+worldsEl.innerHTML='<div style="color:#ffd75e;font-size:15px;margin-bottom:8px">◎ Choose your world — every show, every season</div>'+
+ WORLDS.map((w,i)=>'<button data-w="'+i+'" style="display:block;width:100%;text-align:left;background:#241a08;color:#f3e2b3;border:1px solid #8a6d1f;border-radius:8px;padding:9px 12px;margin:5px 0;font-family:Georgia,serif;font-size:14px"><b style="color:#ffd75e">'+w.n+'</b> <span style="color:#d8b95c">'+w.show+'</span><br><small>'+w.desc+' Goal: '+w.goal+'</small></button>').join('');
+worldsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ worldsEl.style.display='none';loadWorld(WORLDS[+b.dataset.w]);});
+document.getElementById('worldName').onclick=()=>{
+ worldsEl.style.display=worldsEl.style.display==='none'?'block':'none';};
 // Abydos map: the Nile bends down the west, floodplain on its bank,
 // then desert rising to rocky hills in the east. Like a Pharaoh mission map.
 for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
@@ -251,12 +332,6 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
 });
 // starter village
 function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
-for(let x=9;x<20;x++)put(x,20,'road');
-for(let y=16;y<25;y++)put(14,y,'road');
-put(10,19,'farm');put(10,21,'farm');put(11,18,'farm');
-put(13,19,'house');put(15,19,'house');put(13,21,'house');put(15,21,'house');
-put(16,19,'well');put(17,21,'bazaar');put(18,19,'temple');
-cam.x=W/2-((14-20)*TW/2);cam.y=60-((14+20)*TH/2)+H/2.6;
-msg('Chevron one encoded. Build Abydos — dwellings evolve when walkers reach them.');
+loadWorld(WORLDS[0]);
 draw();
 </script></body></html>
