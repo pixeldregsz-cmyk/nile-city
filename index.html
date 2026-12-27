@@ -150,6 +150,18 @@ function genTerrain(kind){
   }
   grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0,occ:0};
  }
+ // smooth: majority filter so terrain reads as land, not confetti
+ for(let pass=0;pass<2;pass++){
+  const copy=grid.map(r=>r.map(c=>c.t));
+  for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){
+   const counts={};
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+     counts[copy[y+dy][x+dx]]=(counts[copy[y+dy][x+dx]]||0)+1;
+   let best=copy[y][x],bc=0;
+   for(const t in counts)if(counts[t]>bc){bc=counts[t];best=+t}
+   if(bc>=5)grid[y][x].t=best;
+  }
+ }
 }
 function loadWorld(w){
  world=w;genTerrain(w.terrain);walkers.length=0;
@@ -436,7 +448,7 @@ function sim(){
    else msg('📡 '+r.t+' You could not deliver. SGC standing falls.',5200);
  }
  // migration: settlers arrive through the gate (or from the map edge) and move into empty dwellings
- if(tick%150===0&&immigrants.length<8){
+ if(tick%300===0&&immigrants.length<6){
   let target=null;
   for(let y=0;y<GH&&!target;y++)for(let x=0;x<GW;x++){
     const c=grid[y][x];
