@@ -52,6 +52,11 @@ function box(x,y,h,top,left,right){const[sx,sy]=iso(x,y);
  ctx.beginPath();ctx.moveTo(sx,sy-h);ctx.lineTo(sx+TW/2,sy+TH/2-h);ctx.lineTo(sx,sy+TH-h);ctx.lineTo(sx-TW/2,sy+TH/2-h);ctx.closePath();ctx.fillStyle=top;ctx.fill();
  ctx.strokeStyle='#0003';ctx.stroke()}
 const walkers=[];
+const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx']
+ .forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';SPR[n]=i});
+function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
+ const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
+ ctx.drawImage(img,sx-w/2,sy+TH-h+6,w,h);return true}
 function spawnWalker(x,y,kind){walkers.push({x,y,px:x,py:y,kind,dir:0,life:600+Math.random()*400,ph:Math.random()*6})}
 function roadAt(x,y){return x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===3}
 function stepWalkers(){
@@ -139,25 +144,15 @@ function draw(){
   else{diamond(x,y,SAND[(x*7+y*13)%4],'#c8a75e');speckle(x,y,5,'#b8934f',.45);
    if(!c.b&&hash(x*5,y*3)>.9){const[sx,sy]=iso(x,y);ctx.fillStyle='#a9832f';
      ctx.beginPath();ctx.ellipse(sx,sy+TH/2,7,3.4,0,0,7);ctx.fill()}}
-  if(c.b==='house'){const h=[12,19,28,40][c.lv];shadow(x,y,24);
-    box(x,y,h,['#b98d5f','#d3ab77','#efe3c8','#faf3e0'][c.lv],
-        ['#9c7143','#b98d5f','#d8c9a3','#e6d9ba'][c.lv],
-        ['#86602f','#a37c4c','#c2b08a','#d3c4a0'][c.lv]);
-    const[sx,sy]=iso(x,y);
-    ctx.fillStyle='#3a2a14';ctx.fillRect(sx+6,sy+TH-h+8,7,12); // door
-    ctx.fillStyle='#ffd75e88';ctx.fillRect(sx-14,sy+TH-h+6,6,6); // lit window
-    if(c.lv>=1){ctx.fillStyle='#b5533c';ctx.beginPath();
-      ctx.moveTo(sx-TW/2+3,sy+TH/2-h);ctx.lineTo(sx,sy-h-13);ctx.lineTo(sx+TW/2-3,sy+TH/2-h);
-      ctx.lineTo(sx+TW/2-9,sy+TH/2-h);ctx.lineTo(sx,sy-h-6);ctx.lineTo(sx-TW/2+9,sy+TH/2-h);ctx.closePath();ctx.fill()}
-    if(c.lv>=3)palm(x,y,.7)}
-  else if(c.b==='well'){shadow(x,y,16);box(x,y,10,'#a8d8ea','#6b8a9a','#55707f');palm(x,y,.55)}
-  else if(c.b==='farm'){diamond(x,y,'#a8c256','#7fae4c');
-    const[sx,sy]=iso(x,y);ctx.font='16px serif';ctx.textAlign='center';ctx.fillText('🌾',sx,sy+TH/2+5)}
-  else if(c.b==='granary'){shadow(x,y,22);box(x,y,28,'#e8c96a','#b98d2f','#9c7524');const[sx,sy]=iso(x,y);ctx.fillStyle='#7a5a14';ctx.beginPath();ctx.ellipse(sx,sy-24,12,5,0,0,7);ctx.fill()}
-  else if(c.b==='bazaar'){box(x,y,14,'#c0392b','#96281b','#7d2116');
-    const[sx,sy]=iso(x,y);ctx.font='15px serif';ctx.textAlign='center';ctx.fillText('🧺',sx,sy+2)}
-  else if(c.b==='temple'){shadow(x,y,28);box(x,y,42,'#faf3e0','#e0d2ac','#cbb astonishing'.length?'#c9b98f':'#c9b98f');obelisk(x,y);
-    const[sx,sy]=iso(x,y);ctx.font='20px serif';ctx.fillStyle='#8a6d1f';ctx.textAlign='center';ctx.fillText('𓂀',sx,sy-34)}
+  if(c.b==='house'){shadow(x,y,26);
+    sprite(['hut','hut','house','villa'][c.lv],x,y,[86,96,108,128][c.lv])}
+  else if(c.b==='well'){shadow(x,y,20);sprite('well',x,y,92)}
+  else if(c.b==='farm'){sprite('farm',x,y,104)}
+  else if(c.b==='granary'){shadow(x,y,24);sprite('granary',x,y,110)}
+  else if(c.b==='bazaar'){shadow(x,y,24);sprite('bazaar',x,y,112)}
+  else if(c.b==='temple'){shadow(x,y,30);sprite('temple',x,y,138)}
+  else if(!c.b&&c.t===1&&hash(x*3,y)>.78){sprite('palms',x,y,84)}
+  else if(!c.b&&c.t===0&&hash(x*9,y*4)>.965){sprite('sphinx',x,y,104)}
  }
  // walkers sorted by depth
  const ws=[...walkers].sort((a,b)=>(a.px+a.py)-(b.px+b.py));
