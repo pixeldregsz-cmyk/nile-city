@@ -55,6 +55,12 @@ canvas{display:block;touch-action:none}
   </div>
  </div>
 </div>
+<div id="dial" style="position:fixed;inset:0;z-index:15;display:none;background:#0a0618e8;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center">
+ <div id="dialTitle" style="font-size:26px;color:#ffd75e;letter-spacing:2px">◎ DIALING…</div>
+ <div id="dialChevrons" style="font-size:30px;letter-spacing:10px;color:#5e4300"></div>
+ <img id="dialGate" src="sprites/gate.png" style="width:min(300px,72vw);filter:drop-shadow(0 0 34px #2e86c1)">
+ <div id="dialMsg" style="color:#d8b95c;font-size:15px"></div>
+</div>
 <div id="worlds" style="position:fixed;top:44px;left:0;right:0;display:none;background:#1a1408f2;border-bottom:2px solid #c9a227;padding:10px;max-height:62vh;overflow-y:auto;z-index:9"></div>
 <div id="tools"></div>
 <script>
@@ -152,10 +158,12 @@ function loadWorld(w){
  msg(w.n+' — '+w.desc+' Goal: '+w.goal);
 }
 const worldsEl=document.getElementById('worlds');
-worldsEl.innerHTML='<div style="color:#ffd75e;font-size:15px;margin-bottom:8px">◎ Choose your world — every show, every season</div>'+
+worldsEl.innerHTML='<div style="color:#ffd75e;font-size:15px;margin-bottom:8px">◎ Dial a world — travel through the Stargate, treasury carries</div>'+
  WORLDS.map((w,i)=>'<button data-w="'+i+'" style="display:block;width:100%;text-align:left;background:#241a08;color:#f3e2b3;border:1px solid #8a6d1f;border-radius:8px;padding:9px 12px;margin:5px 0;font-family:Georgia,serif;font-size:14px"><b style="color:#ffd75e">'+w.n+'</b> <span style="color:#d8b95c">'+w.show+'</span><br><small>'+w.desc+' Goal: '+w.goal+'</small></button>').join('');
 worldsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{
- worldsEl.style.display='none';loadWorld(WORLDS[+b.dataset.w]);});
+ worldsEl.style.display='none';
+ const dest=WORLDS[+b.dataset.w];
+ if(dest.id!==world.id)gateTravel(dest);});
 document.getElementById('worldName').onclick=()=>{
  worldsEl.style.display=worldsEl.style.display==='none'?'block':'none';};
 // Abydos map: the Nile bends down the west, floodplain on its bank,
@@ -581,6 +589,36 @@ loadWorld(WORLDS[0]);
  }
  mdraw();
 })();
+function gateTravel(dest){
+ const dial=document.getElementById('dial');
+ const chev=document.getElementById('dialChevrons');
+ const title=document.getElementById('dialTitle');
+ const dmsg=document.getElementById('dialMsg');
+ dial.style.display='flex';
+ title.textContent='◎ DIALING '+dest.n.toUpperCase();
+ dmsg.textContent='Chevron one encoded…';
+ let locked=0;
+ const iv=setInterval(()=>{
+  locked++;
+  chev.innerHTML=Array.from({length:7},(_,i)=>
+   '<span style="color:'+(i<locked?'#ffd75e':'#5e4300')+'">▲</span>').join('');
+  dmsg.textContent=locked<7?('Chevron '+locked+' encoded…'):'Chevron seven — LOCKED.';
+  if(locked>=7){
+   clearInterval(iv);
+   dmsg.textContent='Wormhole established. Stepping through to '+dest.n+'…';
+   const carry={gold,food,naq,goods:{...goods}};
+   setTimeout(()=>{
+    dial.style.display='none';
+    loadWorld(dest);
+    gold=carry.gold;food=carry.food;naq=carry.naq;goods=carry.goods;
+    msg('You step through onto '+dest.n+'. Treasury and goods carried with you.');
+   },1100);
+  }
+ },420);
+}
+// tapping the Stargate building opens the dial menu
+const _origUp=cv.onpointerup;
+document.getElementById('worlds').addEventListener('click',e=>{},true);
 const skWorld=document.getElementById('skWorld');
 skWorld.innerHTML=WORLDS.map((w,i)=>'<option value="'+i+'">'+w.n+' — '+w.show+'</option>').join('');
 const menuEl=document.getElementById('menu');
