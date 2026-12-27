@@ -268,23 +268,54 @@ function desirability(x,y){let d=0;
  }return d}
 function spawnWalker(x,y,kind){walkers.push({x,y,px:x,py:y,kind,dir:0,life:600+Math.random()*400,ph:Math.random()*6})}
 function roadAt(x,y){return x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===3}
+function roadPath(sx,sy,tx,ty){
+ // BFS along roads only; returns list of [x,y] steps or null
+ const key=(x,y)=>y*GW+x,prev=new Map(),q=[[sx,sy]];
+ prev.set(key(sx,sy),null);
+ while(q.length){
+  const[x,y]=q.shift();
+  if(x===tx&&y===ty){
+   const path=[];let cur=[x,y];
+   while(cur){path.unshift(cur);cur=prev.get(key(cur[0],cur[1]))}
+   return path.slice(1);
+  }
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=x+dx,ny=y+dy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+   if(prev.has(key(nx,ny)))continue;
+   if(!(grid[ny][nx].t===3||(nx===tx&&ny===ty)))continue;
+   prev.set(key(nx,ny),[x,y]);q.push([nx,ny]);
+  }
+ }
+ return null;
+}
 function stepWalkers(){
  for(const w of walkers){
-  w.life--;w.ph+=.11;
-  if(Math.random()<.06||!roadAt(w.x+[1,-1,0,0][w.dir],w.y+[0,0,1,-1][w.dir])){
-    const opts=[0,1,2,3].filter(d=>roadAt(w.x+[1,-1,0,0][d],w.y+[0,0,1,-1][d]));
-    if(opts.length)w.dir=opts[Math.floor(Math.random()*opts.length)];
+  w.life--;
+  // discrete tile steps: walk, don't glide
+  w.stepT=(w.stepT||0)+1;
+  if(w.stepT>=14){
+   w.stepT=0;
+   if(Math.random()<.18||!roadAt(w.x+[1,-1,0,0][w.dir],w.y+[0,0,1,-1][w.dir])){
+     const opts=[0,1,2,3].filter(d=>roadAt(w.x+[1,-1,0,0][d],w.y+[0,0,1,-1][d]));
+     if(opts.length)w.dir=opts[Math.floor(Math.random()*opts.length)];
+   }
+   const nx=w.x+[1,-1,0,0][w.dir],ny=w.y+[0,0,1,-1][w.dir];
+   if(roadAt(nx,ny)){w.x=nx;w.y=ny}
   }
-  const nx=w.x+[1,-1,0,0][w.dir],ny=w.y+[0,0,1,-1][w.dir];
-  if(roadAt(nx,ny)){w.px+=(nx-w.px)*.035;w.py+=(ny-w.py)*.035;
-    if(Math.abs(w.px-nx)<.1&&Math.abs(w.py-ny)<.1){w.x=nx;w.y=ny}}
-  // serve houses nearby
+  // linear interpolation between tiles at walking pace, legs bob with steps
+  w.px+=(w.x-w.px)*.14;w.py+=(w.y-w.py)*.14;
+  const moving=Math.abs(w.x-w.px)+Math.abs(w.y-w.py)>.02;
+  w.ph+=moving?.22:.03;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
     const gx=w.x+dx,gy=w.y+dy;
     if(gx>=0&&gy>=0&&gx<GW&&gy<GH&&grid[gy][gx].b==='house'){
-      if(w.kind==='water')grid[gy][gx].water=900;
-      if(w.kind==='food')grid[gy][gx].food=900;
-      if(w.kind==='priest')grid[gy][gx].god=900;
+      if(w.kind==='w-water'||w.kind==='water')grid[gy][gx].water=900;
+      if(w.kind==='w-food'||w.kind==='food')grid[gy][gx].food=900;
+      if(w.kind==='w-priest'||w.kind==='priest')grid[gy][gx].god=900;
+      if(w.from==='infirmary')grid[gy][gx].health=900;
+      if(w.from==='school')grid[gy][gx].edu=900;
+      if(w.from==='theatre')grid[gy][gx].fun=900;
     }}
  }
  for(let i=walkers.length-1;i>=0;i--)if(walkers[i].life<=0)walkers.splice(i,1);
@@ -329,15 +360,26 @@ function sim(){
    immigrants.push({x:gx,y:gy,px:gx,py:gy,tx:target[0],ty:target[1],ph:Math.random()*6});
   }
  }
- for(let i=immigrants.length-1;i>=0;i--){const m=immigrants[i];m.ph+=.11;
-  if(tick%5===0){
-   if(m.x<m.tx)m.x++;else if(m.x>m.tx)m.x--;
-   else if(m.y<m.ty)m.y++;else if(m.y>m.ty)m.y--;
+ for(let i=immigrants.length-1;i>=0;i--){const m=immigrants[i];
+  if(!m.path){
+   // find nearest road to gate and to house, path between them
+   const nearRoad=(cx,cy)=>{let best=null,bd=1e9;
+     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
+       if(grid[y][x].t===3){const d=Math.abs(x-cx)+Math.abs(y-cy);
+         if(d<bd){bd=d;best=[x,y]}}return best};
+   const a=nearRoad(m.x,m.y),b=nearRoad(m.tx,m.ty);
+   m.path=(a&&b)?(roadPath(a[0],a[1],b[0],b[1])||[]):[];
+   if(a){m.x=a[0];m.y=a[1];m.px=a[0];m.py=a[1]}
+  }
+  m.stepT=(m.stepT||0)+1;
+  if(m.stepT>=14){m.stepT=0;
+   if(m.path.length){const[nx,ny]=m.path.shift();m.x=nx;m.y=ny}
    else{const c=grid[m.ty][m.tx];
      if(c.b==='house')c.occ=Math.min([4,12,28,60][c.lv],c.occ+4);
      immigrants.splice(i,1);continue}
   }
-  m.px+=(m.x-m.px)*.06;m.py+=(m.y-m.py)*.06;
+  m.px+=(m.x-m.px)*.14;m.py+=(m.y-m.py)*.14;
+  m.ph+=(Math.abs(m.x-m.px)+Math.abs(m.y-m.py)>.02)?.22:.03;
  }
  if(skirmish&&!skirmish.won&&tick%300===0){
   const w=skirmish.win;
