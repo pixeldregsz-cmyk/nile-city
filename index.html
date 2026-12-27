@@ -125,7 +125,7 @@ function genTerrain(kind){
     t=r<.4?4:(r<.55?1:0);
     if(Math.abs(x-8)<2)t=2;
   }
-  grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0};
+  grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0,occ:0};
  }
 }
 function loadWorld(w){
@@ -168,7 +168,7 @@ for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
   else if(x<riverEdge+6&&Math.random()<.5)t=1;          // scrub edge
   else if(x>GW-9&&Math.random()<.55)t=4;                // eastern hills (rock)
   else if(Math.random()<.015)t=1;                       // rare oasis scrub
-  grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0};
+  grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0,occ:0};
 }}
 const BUILD={
  road:{n:'Road',c:2,icon:'🛤️'},house:{n:'Dwelling',c:10,icon:'🏠'},
@@ -221,13 +221,13 @@ function spawnWalker(x,y,kind){walkers.push({x,y,px:x,py:y,kind,dir:0,life:600+M
 function roadAt(x,y){return x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===3}
 function stepWalkers(){
  for(const w of walkers){
-  w.life--;w.ph+=.25;
+  w.life--;w.ph+=.11;
   if(Math.random()<.06||!roadAt(w.x+[1,-1,0,0][w.dir],w.y+[0,0,1,-1][w.dir])){
     const opts=[0,1,2,3].filter(d=>roadAt(w.x+[1,-1,0,0][d],w.y+[0,0,1,-1][d]));
     if(opts.length)w.dir=opts[Math.floor(Math.random()*opts.length)];
   }
   const nx=w.x+[1,-1,0,0][w.dir],ny=w.y+[0,0,1,-1][w.dir];
-  if(roadAt(nx,ny)){w.px+=(nx-w.px)*.08;w.py+=(ny-w.py)*.08;
+  if(roadAt(nx,ny)){w.px+=(nx-w.px)*.035;w.py+=(ny-w.py)*.035;
     if(Math.abs(w.px-nx)<.1&&Math.abs(w.py-ny)<.1){w.x=nx;w.y=ny}}
   // serve houses nearby
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
@@ -240,8 +240,32 @@ function stepWalkers(){
  }
  for(let i=walkers.length-1;i>=0;i--)if(walkers[i].life<=0)walkers.splice(i,1);
 }
+const immigrants=[];
 function sim(){
  tick++;
+ // migration: settlers arrive through the gate (or from the map edge) and move into empty dwellings
+ if(tick%150===0&&immigrants.length<8){
+  let target=null;
+  for(let y=0;y<GH&&!target;y++)for(let x=0;x<GW;x++){
+    const c=grid[y][x];
+    if(c.b==='house'&&c.occ<[4,12,28,60][c.lv]){target=[x,y];break}}
+  if(target){
+   let gx=0,gy=Math.floor(GH/2);
+   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
+     if(grid[y][x].b==='temple'){gx=x;gy=y}
+   immigrants.push({x:gx,y:gy,px:gx,py:gy,tx:target[0],ty:target[1],ph:Math.random()*6});
+  }
+ }
+ for(let i=immigrants.length-1;i>=0;i--){const m=immigrants[i];m.ph+=.11;
+  if(tick%5===0){
+   if(m.x<m.tx)m.x++;else if(m.x>m.tx)m.x--;
+   else if(m.y<m.ty)m.y++;else if(m.y>m.ty)m.y--;
+   else{const c=grid[m.ty][m.tx];
+     if(c.b==='house')c.occ=Math.min([4,12,28,60][c.lv],c.occ+4);
+     immigrants.splice(i,1);continue}
+  }
+  m.px+=(m.x-m.px)*.06;m.py+=(m.y-m.py)*.06;
+ }
  if(skirmish&&!skirmish.won&&tick%300===0){
   const w=skirmish.win;
   if((w==='pop'&&popNow>=500)||(w==='gold'&&gold>=3000)||
@@ -291,7 +315,7 @@ function sim(){
  if(tick%20===0){ // spawn service walkers from buildings on roads
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
    const kind={well:'water',bazaar:'food',temple:'priest'}[c.b];
-   if(kind&&Math.random()<.5){
+   if(kind&&walkers.length<26&&Math.random()<.16){
      const adj=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>roadAt(x+dx,y+dy));
      if(adj)spawnWalker(x+adj[0],y+adj[1],kind);
    }
@@ -326,7 +350,8 @@ function sim(){
    if(target>=3&&(goods.beer<=0||goods.linen<=0))target=2; // manors demand beer + linen
    if(c.lv<target&&Math.random()<.4)c.lv++;
    if(c.lv>target&&Math.random()<.3)c.lv--;
-   pop+=[4,12,28,60][c.lv];
+   c.occ=Math.min(c.occ,[4,12,28,60][c.lv]);
+   pop+=c.occ;
    if(c.food>0&&food>0&&tick%90===0)food=Math.max(0,food-1);
    if(c.lv>=2&&tick%900===0)goods.pottery=Math.max(0,goods.pottery-1);
    if(c.lv>=3&&tick%900===0){goods.beer=Math.max(0,goods.beer-1);goods.linen=Math.max(0,goods.linen-1)}
@@ -421,17 +446,23 @@ function draw(){
  }
  // walkers sorted by depth
  const ws=[...walkers].sort((a,b)=>(a.px+a.py)-(b.px+b.py));
- for(const w of ws){const[sx,sy]=iso(w.px,w.py);const bob=Math.abs(Math.sin(w.ph))*2.4*zoom;
+ for(const w of ws){const[sx,sy]=iso(w.px,w.py);const bob=Math.abs(Math.sin(w.ph))*1.1*zoom;
   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,9*zoom,4*zoom,0,0,7);ctx.fill();
   const img=SPR[{water:'w-water',food:'w-food',priest:'w-priest'}[w.kind]];
   if(img&&img.complete&&img.naturalWidth){
-   const h=52*zoom,wd=h*img.naturalWidth/img.naturalHeight;
+   const h=34*zoom,wd=h*img.naturalWidth/img.naturalHeight;
    ctx.save();
    if(w.dir===1){ctx.translate(sx*2,0);ctx.scale(-1,1)}
    ctx.drawImage(img,sx-wd/2,sy+TH/2*zoom-h-bob,wd,h);
    ctx.restore();
   }
  }
+ for(const m of immigrants){const[sx,sy]=iso(m.px,m.py);
+  const bob=Math.abs(Math.sin(m.ph))*1.1*zoom;
+  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,7*zoom,3*zoom,0,0,7);ctx.fill();
+  const img=SPR['w-villager'];
+  if(img&&img.complete&&img.naturalWidth){const h=34*zoom,wd=h*img.naturalWidth/img.naturalHeight;
+   ctx.drawImage(img,sx-wd/2,sy+TH/2*zoom-h-bob,wd,h);}}
  for(const r of raiders){const[sx,sy]=iso(r.px,r.py);const bob=Math.abs(Math.sin(r.ph))*2.4*zoom;
   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(sx,sy+TH/2*zoom,9*zoom,4*zoom,0,0,7);ctx.fill();
   const img=SPR[skirmish&&skirmish.enemy==='wraith'?'w-villager':'w-jaffa'];
