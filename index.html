@@ -616,7 +616,7 @@ loadWorld(WORLDS[0]);
   // mothership looming left, gate center-right pulsing
   drawSpr('mothership',W2*.2,horizon+26,Math.min(300,W2*.62),.92);
   const pulse=1+Math.sin(mt*.045)*.018;
-  drawSpr('gate',W2*.68,horizon+30,Math.min(330,W2*.68)*pulse);
+  drawSpr('gate',W2*.68,horizon+30,Math.min(260,W2*.55)*pulse);
   drawSpr('village',W2*.42,horizon+44,Math.min(240,W2*.52));
   drawSpr('sgbazaar',W2*.9,horizon+52,Math.min(200,W2*.44));
   drawSpr('palms',W2*.06,horizon+40,Math.min(150,W2*.34));
@@ -634,7 +634,7 @@ loadWorld(WORLDS[0]);
    const speed=.35+i*.07;
    const x=((mt*speed+i*170)%(W2+220))-110;
    const bob=Math.abs(Math.sin(mt*.16+i*2))*4;
-   drawSpr(n,x,H2*.97-bob,64);
+   drawSpr(n,x,H2*.97-bob,44);
   });
   // vignette
   const v=mx.createRadialGradient(W2/2,H2/2,H2*.3,W2/2,H2/2,H2*.85);
@@ -678,7 +678,7 @@ const skWorld=document.getElementById('skWorld');
 skWorld.innerHTML=WORLDS.map((w,i)=>'<option value="'+i+'">'+w.n+' — '+w.show+'</option>').join('');
 const menuEl=document.getElementById('menu');
 document.getElementById('mCampaign').onclick=()=>{menuEl.style.display='none';skirmish=null;
- document.getElementById('worlds').style.display='block';};
+ msg(world.n+' — '+world.desc+' Goal: '+world.goal,5200);};
 document.getElementById('mContinue').onclick=()=>{menuEl.style.display='none';
  if(loadSave())msg('Welcome back to '+world.n+'. Your city kept growing in your absence — well, it waited.');
  else msg('No saved city yet. This is Abydos — make it yours.');};
