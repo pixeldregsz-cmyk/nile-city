@@ -186,6 +186,9 @@ const BUILD={
  flax:{n:'Flax Farm',c:20,icon:'🌸',grass:1},claypit:{n:'Clay Pit',c:15,icon:'🟤'},
  pottery:{n:'Pottery',c:30,icon:'🏺'},brewery:{n:'Brewery',c:30,icon:'🍺'},
  weaver:{n:'Weaver',c:30,icon:'🧵'},forge:{n:'Naq. Forge',c:50,icon:'🔥'},
+ shrine:{n:'Shrine',c:40,icon:'☀️'},infirmary:{n:'Infirmary',c:35,icon:'🌿'},
+ school:{n:'Scribe School',c:35,icon:'📜'},theatre:{n:'Theatre',c:40,icon:'🎭'},
+ firewatch:{n:'Fire Watch',c:25,icon:'🪣'},taxoffice:{n:'Tax Office',c:30,icon:'⚖️'},
  erase:{n:'Clear',c:0,icon:'🧹'}};
 const toolsEl=document.getElementById('tools');
 for(const k in BUILD){const b=document.createElement('button');b.className='tool'+(k==tool?' sel':'');
@@ -210,12 +213,12 @@ function box(x,y,h,top,left,right){const[sx,sy]=iso(x,y);
  ctx.beginPath();ctx.moveTo(sx,sy-h);ctx.lineTo(sx+TW/2,sy+TH/2-h);ctx.lineTo(sx,sy+TH-h);ctx.lineTo(sx-TW/2,sy+TH/2-h);ctx.closePath();ctx.fillStyle=top;ctx.fill();
  ctx.strokeStyle='#0003';ctx.stroke()}
 const walkers=[];
-const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium']
+const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium','shrine','infirmary','school','theatre','firewatch','architect','taxoffice','guardpost']
  .forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';SPR[n]=i});
 function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
  const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
  ctx.drawImage(img,sx-w*zoom/2,sy+(TH-h+6)*zoom,w*zoom,h*zoom);return true}
-const JOBS={well:2,farm:6,mine:8,granary:3,bazaar:4,temple:6,barracks:10,flax:6,claypit:4,pottery:5,brewery:5,weaver:5,forge:8};
+const JOBS={well:2,farm:6,mine:8,granary:3,bazaar:4,temple:6,barracks:10,flax:6,claypit:4,pottery:5,brewery:5,weaver:5,forge:8,shrine:4,infirmary:4,school:4,theatre:5,firewatch:3,taxoffice:3};
 function desirability(x,y){let d=0;
  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
   const gx=x+dx,gy=y+dy;if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
@@ -251,6 +254,30 @@ function stepWalkers(){
 const immigrants=[];
 function sim(){
  tick++;
+ // fire risk: dense cities without fire watch burn
+ if(tick%3600===0&&tick>0){
+  let fires=0,watches=0,buildings=[];
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    if(grid[y][x].b==='firewatch')watches++;
+    if(grid[y][x].b)buildings.push([x,y]);}
+  if(buildings.length>24&&watches===0&&Math.random()<.6){
+    const[x,y]=buildings[Math.floor(Math.random()*buildings.length)];
+    msg('🔥 Fire! Your '+(BUILD[grid[y][x].b]?BUILD[grid[y][x].b].n:'building')+' burned. Build Fire Watch posts.');
+    grid[y][x].b=null;grid[y][x].lv=0;grid[y][x].occ=0;
+  }
+ }
+ // SGC requests: periodic demands, standing rises/falls
+ if(tick>0&&tick%7200===0){
+   const reqs=[
+     {t:'The SGC requests 10 naquadah for the iris program.',need:()=>naq>=10,take:()=>naq-=10,reward:120},
+     {t:'Earth requests 15 grain for off-world teams.',need:()=>food>=15,take:()=>food-=15,reward:90},
+     {t:'The IOA requests 8 pottery for cultural exchange.',need:()=>goods.pottery>=8,take:()=>goods.pottery-=8,reward:110},
+     {t:'General Hammond requests 6 beer for the base party. Morale matters.',need:()=>goods.beer>=6,take:()=>goods.beer-=6,reward:100}];
+   const r=reqs[Math.floor(Math.random()*reqs.length)];
+   if(r.need()){r.take();gold+=r.reward;
+     msg('📡 '+r.t+' Delivered. +'+r.reward+' gold. SGC standing rises.',5200);}
+   else msg('📡 '+r.t+' You could not deliver. SGC standing falls.',5200);
+ }
  // migration: settlers arrive through the gate (or from the map edge) and move into empty dwellings
  if(tick%150===0&&immigrants.length<8){
   let target=null;
@@ -341,8 +368,9 @@ function sim(){
   let tax=0,hasGate=false;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
    if(c.b==='house')tax+=[0,1,3,7][c.lv];
-   if(c.b==='temple')hasGate=true;}
-  gold+=tax;
+   if(c.b==='temple')hasGate=true;
+   if(c.b==='taxoffice')hasTax=true;}
+  gold+=hasTax?Math.round(tax*1.6):tax;
   if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;if(skirmish)skirmish.exported=(skirmish.exported||0)+sold;
    msg('Gate trade: '+sold+' naquadah exported for '+(sold*6)+' gold. Taxes +'+tax+'.');}
   else if(tax>0)msg('Taxes collected: +'+tax+' gold.'+(hasGate?'':' Build a Stargate to export naquadah.'));
@@ -356,6 +384,8 @@ function sim(){
    if(target===3&&desirability(x,y)<4)target=2; // manors need a desirable street
    if(target>=2&&goods.pottery<=0)target=1;      // cottages demand pottery
    if(target>=3&&(goods.beer<=0||goods.linen<=0))target=2; // manors demand beer + linen
+   if(target>=2&&!(c.health>0))target=1;                 // cottages demand a healer
+   if(target>=3&&!(c.edu>0&&c.fun>0))target=2;           // manors demand school + theatre
    if(c.lv<target&&Math.random()<.4)c.lv++;
    if(c.lv>target&&Math.random()<.3)c.lv--;
    c.occ=Math.min(c.occ,[4,12,28,60][c.lv]);
@@ -446,6 +476,12 @@ function draw(){
   else if(c.b==='brewery'){shadow(x,y,22);sprite('brewery',x,y,110)}
   else if(c.b==='weaver'){shadow(x,y,22);sprite('weaver',x,y,110)}
   else if(c.b==='forge'){shadow(x,y,24);sprite('forge',x,y,114)}
+  else if(c.b==='shrine'){shadow(x,y,22);sprite('shrine',x,y,112)}
+  else if(c.b==='infirmary'){shadow(x,y,22);sprite('infirmary',x,y,108)}
+  else if(c.b==='school'){shadow(x,y,22);sprite('school',x,y,108)}
+  else if(c.b==='theatre'){shadow(x,y,24);sprite('theatre',x,y,114)}
+  else if(c.b==='firewatch'){shadow(x,y,18);sprite('firewatch',x,y,104)}
+  else if(c.b==='taxoffice'){shadow(x,y,22);sprite('taxoffice',x,y,108)}
   else if(c.b==='granary'){shadow(x,y,24);sprite('dhd',x,y,104)}
   else if(c.b==='bazaar'){shadow(x,y,24);sprite('sgbazaar',x,y,118)}
   else if(c.b==='temple'){shadow(x,y,30);sprite('gate',x,y,150)}
