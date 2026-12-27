@@ -21,40 +21,38 @@ canvas{display:block;touch-action:none}
 </style></head><body>
 <div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span></div>
 <canvas id="c"></canvas><div id="msg"></div>
-<div id="menu" style="position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#2b1f0a,#0d0803 75%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center">
- <div style="font-size:44px;color:#ffd75e;text-shadow:0 0 24px #c9a22788;letter-spacing:3px">◎ STARGATE CITY</div>
- <div style="color:#d8b95c;font-size:15px;margin-bottom:10px">Build like Pharaoh. Fight like SG-1.</div>
- <button class="menubtn" id="mCampaign" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521c,#4a3814);color:#fff;border:2px solid #ffd75e;border-radius:12px">📜 Campaign — 20 Worlds</button>
- <button class="menubtn" id="mSkirmish" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521c,#4a3814);color:#fff;border:2px solid #ffd75e;border-radius:12px">⚔️ Skirmish</button>
- <button class="menubtn" id="mContinue" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#4a3814,#33260e);color:#f3e2b3;border:2px solid #8a6d1f;border-radius:12px">▶ Continue City</button>
- <div id="skirmishOpts" style="display:none;flex-direction:column;gap:10px;align-items:center;width:min(360px,90vw)">
-  <label style="color:#d8b95c">World <select id="skWorld" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%"></select></label>
-  <label style="color:#d8b95c">Enemy <select id="skEnemy" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
-   <option value="goauld">Goa'uld — Jaffa raids</option>
-   <option value="wraith">Wraith — cullings</option>
-   <option value="ori">Ori — Prior crusade</option>
-   <option value="lucian">Lucian Alliance — raiders</option>
-   <option value="none">None — peaceful build</option></select></label>
-  <label style="color:#d8b95c">Difficulty <select id="skDiff" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
-   <option value="1">Easy — raids every ~4 min</option>
-   <option value="2" selected>Normal — raids every ~2.5 min</option>
-   <option value="3">Hard — raids every ~90 sec</option>
-   <option value="4">Apophis — good luck</option></select></label>
-  <label style="color:#d8b95c">Starting gold <select id="skGold" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
-   <option value="300">300 — lean</option><option value="500" selected>500 — standard</option>
-   <option value="1000">1000 — rich</option><option value="2500">2500 — System Lord</option></select></label>
-  <label style="color:#d8b95c">Aggression <select id="skAggro" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
-   <option value="0">Passive — they watch, rarely strike</option>
-   <option value="1" selected>Normal — raids on schedule</option>
-   <option value="2">Aggressive — frequent, bigger raids</option>
-   <option value="3">Relentless — they want you gone</option></select></label>
-  <label style="color:#d8b95c">Win condition <select id="skWin" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
-   <option value="survive">Survive 10 raids</option>
-   <option value="pop">Reach population 500</option>
-   <option value="gold">Amass 3000 gold</option>
-   <option value="export">Export 200 naquadah</option>
-   <option value="sandbox">Sandbox — no win, just build</option></select></label>
-  <button id="skStart" style="width:100%;padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#8a2c1c,#5e1c10);color:#fff;border:2px solid #ff9d6b;border-radius:12px">⚔️ Begin Skirmish</button>
+<div id="menu" style="position:fixed;inset:0;z-index:20;overflow:hidden;background:#0d0803">
+ <canvas id="menuBg" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+ <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;padding:0 20px 7vh;gap:12px;text-align:center">
+  <div style="margin-bottom:auto;padding-top:6vh">
+   <div style="font-size:min(52px,12vw);color:#ffd75e;text-shadow:0 0 30px #c9a227aa,0 3px 0 #5e4300;letter-spacing:4px;font-weight:bold">STARGATE</div>
+   <div style="font-size:min(34px,8vw);color:#f3e2b3;text-shadow:0 0 18px #c9a22788;letter-spacing:14px">CITY</div>
+   <div style="color:#d8b95c;font-size:15px;margin-top:8px;text-shadow:0 1px 4px #000">Build like Pharaoh. Fight like SG-1.</div>
+  </div>
+  <button id="mCampaign" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521cee,#4a3814ee);color:#fff;border:2px solid #ffd75e;border-radius:12px;box-shadow:0 4px 18px #000a">Campaign — 20 Worlds</button>
+  <button id="mSkirmish" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#6b521cee,#4a3814ee);color:#fff;border:2px solid #ffd75e;border-radius:12px;box-shadow:0 4px 18px #000a">Skirmish</button>
+  <button id="mContinue" style="width:min(340px,86vw);padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#4a3814ee,#33260eee);color:#f3e2b3;border:2px solid #8a6d1f;border-radius:12px;box-shadow:0 4px 18px #000a">Continue City</button>
+  <div id="skirmishOpts" style="display:none;flex-direction:column;gap:10px;align-items:center;width:min(360px,90vw);background:#1a1408e8;border:2px solid #c9a227;border-radius:14px;padding:14px;max-height:52vh;overflow-y:auto">
+   <label style="color:#d8b95c;width:100%">World <select id="skWorld" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%"></select></label>
+   <label style="color:#d8b95c;width:100%">Enemy <select id="skEnemy" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+    <option value="goauld">Goa'uld — Jaffa raids</option><option value="wraith">Wraith — cullings</option>
+    <option value="ori">Ori — Prior crusade</option><option value="lucian">Lucian Alliance — raiders</option>
+    <option value="none">None — peaceful build</option></select></label>
+   <label style="color:#d8b95c;width:100%">Difficulty <select id="skDiff" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+    <option value="1">Easy — raids every ~4 min</option><option value="2" selected>Normal — raids every ~2.5 min</option>
+    <option value="3">Hard — raids every ~90 sec</option><option value="4">Apophis — good luck</option></select></label>
+   <label style="color:#d8b95c;width:100%">Aggression <select id="skAggro" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+    <option value="0">Passive — they watch, rarely strike</option><option value="1" selected>Normal — raids on schedule</option>
+    <option value="2">Aggressive — frequent, bigger raids</option><option value="3">Relentless — they want you gone</option></select></label>
+   <label style="color:#d8b95c;width:100%">Starting gold <select id="skGold" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+    <option value="300">300 — lean</option><option value="500" selected>500 — standard</option>
+    <option value="1000">1000 — rich</option><option value="2500">2500 — System Lord</option></select></label>
+   <label style="color:#d8b95c;width:100%">Win condition <select id="skWin" style="font-size:16px;padding:8px;border-radius:8px;background:#241a08;color:#f3e2b3;border:1px solid #c9a227;width:100%">
+    <option value="survive">Survive 10 raids</option><option value="pop">Reach population 500</option>
+    <option value="gold">Amass 3000 gold</option><option value="export">Export 200 naquadah</option>
+    <option value="sandbox">Sandbox — no win, just build</option></select></label>
+   <button id="skStart" style="width:100%;padding:15px;font-size:18px;font-family:Georgia,serif;background:linear-gradient(#8a2c1c,#5e1c10);color:#fff;border:2px solid #ff9d6b;border-radius:12px">Begin Skirmish</button>
+  </div>
  </div>
 </div>
 <div id="worlds" style="position:fixed;top:44px;left:0;right:0;display:none;background:#1a1408f2;border-bottom:2px solid #c9a227;padding:10px;max-height:62vh;overflow-y:auto;z-index:9"></div>
@@ -492,6 +490,66 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
 // starter village
 function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
 loadWorld(WORLDS[0]);
+// animated menu: the game itself, alive behind the title
+(function(){
+ const mc=document.getElementById('menuBg'),mx=mc.getContext('2d');
+ function mrs(){mc.width=innerWidth;mc.height=innerHeight}addEventListener('resize',mrs);mrs();
+ const stars=Array.from({length:130},()=>({x:Math.random(),y:Math.random()*.6,s:Math.random()*1.8+.4,p:Math.random()*6}));
+ let mt=0;
+ function mdraw(){
+  if(document.getElementById('menu').style.display==='none')return;
+  mt++;
+  const W2=mc.width,H2=mc.height;
+  const g=mx.createLinearGradient(0,0,0,H2);
+  g.addColorStop(0,'#0a0618');g.addColorStop(.45,'#241436');g.addColorStop(.72,'#5e2c10');g.addColorStop(1,'#1a0f04');
+  mx.fillStyle=g;mx.fillRect(0,0,W2,H2);
+  for(const s of stars){mx.globalAlpha=.3+.4*Math.abs(Math.sin(mt*.02+s.p));
+   mx.fillStyle='#cfe4ff';mx.beginPath();mx.arc(s.x*W2,s.y*H2,s.s,0,7);mx.fill()}
+  mx.globalAlpha=1;
+  // two moons
+  mx.shadowColor='#ffe9a8';mx.shadowBlur=30;mx.fillStyle='#f7e7bd';
+  mx.beginPath();mx.arc(W2*.82,H2*.13,24,0,7);mx.fill();
+  mx.fillStyle='#e8d5a8';mx.beginPath();mx.arc(W2*.7,H2*.2,13,0,7);mx.fill();mx.shadowBlur=0;
+  const img=n=>SPR[n]&&SPR[n].complete&&SPR[n].naturalWidth?SPR[n]:null;
+  const drawSpr=(n,cx,baseY,w,alpha=1)=>{const i=img(n);if(!i)return;
+   const h=w*i.naturalHeight/i.naturalWidth;mx.globalAlpha=alpha;
+   mx.drawImage(i,cx-w/2,baseY-h,w,h);mx.globalAlpha=1};
+  const horizon=H2*.78;
+  // desert floor
+  const dg=mx.createLinearGradient(0,horizon,0,H2);
+  dg.addColorStop(0,'#8a5f2c');dg.addColorStop(1,'#3a2408');
+  mx.fillStyle=dg;mx.fillRect(0,horizon,W2,H2-horizon);
+  // mothership looming left, gate center-right pulsing
+  drawSpr('mothership',W2*.2,horizon+26,Math.min(300,W2*.62),.92);
+  const pulse=1+Math.sin(mt*.045)*.018;
+  drawSpr('gate',W2*.68,horizon+30,Math.min(330,W2*.68)*pulse);
+  drawSpr('village',W2*.42,horizon+44,Math.min(240,W2*.52));
+  drawSpr('sgbazaar',W2*.9,horizon+52,Math.min(200,W2*.44));
+  drawSpr('palms',W2*.06,horizon+40,Math.min(150,W2*.34));
+  // chevron lights orbiting the gate
+  const gx=W2*.68,gy=horizon+30-Math.min(330,W2*.68)*.62;
+  for(let i=0;i<9;i++){const a=mt*.012+i/9*Math.PI*2;
+   const lit=Math.floor(mt/22)%9===i;
+   mx.shadowColor='#ff9d2e';mx.shadowBlur=lit?20:6;
+   mx.fillStyle=lit?'#ffd75e':'#c97a1e';
+   mx.beginPath();mx.arc(gx+Math.cos(a)*Math.min(150,W2*.31),gy+Math.sin(a)*Math.min(150,W2*.31),lit?5:3.4,0,7);mx.fill()}
+  mx.shadowBlur=0;
+  // walkers crossing the foreground
+  const crew=['w-jaffa','w-priest','w-water','w-food','w-sg','w-villager'];
+  crew.forEach((n,i)=>{
+   const speed=.35+i*.07;
+   const x=((mt*speed+i*170)%(W2+220))-110;
+   const bob=Math.abs(Math.sin(mt*.16+i*2))*4;
+   drawSpr(n,x,H2*.97-bob,64);
+  });
+  // vignette
+  const v=mx.createRadialGradient(W2/2,H2/2,H2*.3,W2/2,H2/2,H2*.85);
+  v.addColorStop(0,'#0000');v.addColorStop(1,'#000a');
+  mx.fillStyle=v;mx.fillRect(0,0,W2,H2);
+  requestAnimationFrame(mdraw);
+ }
+ mdraw();
+})();
 const skWorld=document.getElementById('skWorld');
 skWorld.innerHTML=WORLDS.map((w,i)=>'<option value="'+i+'">'+w.n+' — '+w.show+'</option>').join('');
 const menuEl=document.getElementById('menu');
