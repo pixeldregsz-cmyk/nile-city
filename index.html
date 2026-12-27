@@ -20,12 +20,20 @@ canvas{display:block;touch-action:none}
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-110}addEventListener('resize',rs);rs();
-const GW=18,GH=18,TW=64,TH=32;
+const GW=42,GH=42,TW=64,TH=32;
 let cam={x:W/2,y:40},zoom=1,gold=500,food=60,naq=0,tool='house',tick=0,staffing=1,popNow=0;
 // tile: 0 sand,1 grass(floodplain),2 water,3 road ; build: null|type
 const grid=[];
+// Abydos map: the Nile bends down the west, floodplain on its bank,
+// then desert rising to rocky hills in the east. Like a Pharaoh mission map.
 for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
-  let t=0; if(x<3)t=2; else if(x<6)t=1; else if(Math.random()<.06)t=1;
+  const riverEdge=5+Math.round(Math.sin(y*.16)*2.2+Math.sin(y*.05)*1.4);
+  let t=0;
+  if(x<riverEdge)t=2;                                   // Nile
+  else if(x<riverEdge+4)t=1;                            // floodplain
+  else if(x<riverEdge+6&&Math.random()<.5)t=1;          // scrub edge
+  else if(x>GW-9&&Math.random()<.55)t=4;                // eastern hills (rock)
+  else if(Math.random()<.015)t=1;                       // rare oasis scrub
   grid[y][x]={t,b:null,lv:0,water:0,food:0,god:0};
 }}
 const BUILD={
@@ -169,7 +177,14 @@ function draw(){
    if(x===2&&hash(x,y)>.55)palm(x,y,.9);}
   else if(c.t===1){diamond(x,y,hash(x,y)>.5?GRASS:'#7cab4b','#5d8a38');speckle(x,y,7,'#4e7d2e',.5);
    if(!c.b&&hash(x*3,y)>.72)palm(x,y,.8+hash(x,y*2)*.5);}
-  else if(c.t===3){diamond(x,y,'#cdb astray'.length?'#cdbb96':'#cdbb96','#b09a6e');speckle(x,y,6,'#a98f63',.6)}
+  else if(c.t===3){diamond(x,y,'#cdbb96','#b09a6e');speckle(x,y,6,'#a98f63',.6)}
+  else if(c.t===4){diamond(x,y,hash(x,y)>.5?'#9a7a52':'#8a6a45','#6e5436');speckle(x,y,9,'#5e4630',.7);
+   const[sx,sy]=iso(x,y);ctx.fillStyle='#7a5f3d';ctx.beginPath();
+   ctx.moveTo(sx-16*zoom,sy+TH*zoom*.7);ctx.lineTo(sx-4*zoom,sy-TH*zoom*.5);
+   ctx.lineTo(sx+8*zoom,sy-TH*zoom*.2);ctx.lineTo(sx+17*zoom,sy+TH*zoom*.7);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#93744c';ctx.beginPath();
+   ctx.moveTo(sx-4*zoom,sy-TH*zoom*.5);ctx.lineTo(sx+8*zoom,sy-TH*zoom*.2);
+   ctx.lineTo(sx+17*zoom,sy+TH*zoom*.7);ctx.lineTo(sx+2*zoom,sy+TH*zoom*.7);ctx.closePath();ctx.fill()}
   else{diamond(x,y,SAND[(x*7+y*13)%4],'#c8a75e');speckle(x,y,5,'#b8934f',.45);
    if(!c.b&&hash(x*5,y*3)>.9){const[sx,sy]=iso(x,y);ctx.fillStyle='#a9832f';
      ctx.beginPath();ctx.ellipse(sx,sy+TH/2,7,3.4,0,0,7);ctx.fill()}}
@@ -226,6 +241,7 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
  const c=grid[gy][gx],B=BUILD[tool];
  if(tool==='erase'){c.b=null;if(c.t===3)c.t=(gx<6?1:0);return}
  if(c.t===2){msg('The Nile provides. You cannot build on it.');return}
+ if(c.t===4&&tool!=='mine'){msg('Rocky hills — only naquadah mines go here.');return}
  if(B.grass&&c.t!==1){msg('Grain farms need floodplain grass by the Nile.');return}
  if(c.b){msg('Occupied.');return}
  if(gold<B.c){msg('Not enough gold.');return}
@@ -235,9 +251,12 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
 });
 // starter village
 function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
-for(let x=4;x<13;x++)put(x,9,'road');
-for(let y=6;y<13;y++)put(8,y,'road');
-put(5,8,'farm');put(5,10,'farm');put(7,8,'house');put(9,8,'house');put(7,10,'house');put(9,10,'well');put(10,8,'bazaar');
+for(let x=9;x<20;x++)put(x,20,'road');
+for(let y=16;y<25;y++)put(14,y,'road');
+put(10,19,'farm');put(10,21,'farm');put(11,18,'farm');
+put(13,19,'house');put(15,19,'house');put(13,21,'house');put(15,21,'house');
+put(16,19,'well');put(17,21,'bazaar');put(18,19,'temple');
+cam.x=W/2-((14-20)*TW/2);cam.y=60-((14+20)*TH/2)+H/2.6;
 msg('Chevron one encoded. Build Abydos — dwellings evolve when walkers reach them.');
 draw();
 </script></body></html>
