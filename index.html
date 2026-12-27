@@ -20,7 +20,7 @@ canvas{display:block;touch-action:none}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
 <div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span><span class="stat" id="ratings">🏛️0 💰0 ◎0</span><span class="stat" id="snd" style="cursor:pointer">🔇</span><span class="stat" id="homeBtn" style="cursor:pointer">⌂</span></div>
-<canvas id="c"></canvas><div id="msg"></div>
+<canvas id="c"></canvas><div id="msg"></div><div id="flavor" style="position:fixed;top:calc(40px + env(safe-area-inset-top));left:8px;z-index:5;color:#f3e2b3cc;font-size:11px;font-style:italic;text-shadow:0 1px 3px #000;pointer-events:none;max-width:70vw"></div>
 <div id="menu" style="position:fixed;inset:0;z-index:20;overflow:hidden;background:#0d0803">
  <canvas id="menuBg" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
  <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;padding:0 20px 7vh;gap:12px;text-align:center">
@@ -72,6 +72,7 @@ canvas{display:block;touch-action:none}
  <p><b style="color:#ffd75e">Industry chains.</b> Clay Pit → Pottery. Grain → Brewery. Flax Farm → Weaver. Cottages demand pottery; manors demand beer + linen, a school, and a theatre.</p>
  <p><b style="color:#ffd75e">Naquadah & gold.</b> Mine naquadah in the hills. Export it through the Stargate for gold, or forge it into more gold. Houses pay monthly taxes — a Tax Office collects 60% more.</p>
  <p><b style="color:#ffd75e">Using the Stargate.</b> Tap the world name at top-left (◎ ABYDOS ▾) to dial another world. Chevrons encode, the wormhole opens, and you step through — treasury and goods travel with you. Settlers also arrive through your gate, and naquadah exports leave through it. No gate, no trade.</p>
+ <p><b style="color:#ffd75e">Gate control.</b> Gate &amp; War tab: the <b>Iris</b> seals your gate — raids splat against it, but settlers can't arrive either. <b>Send SG Team</b> sends a team off-world; they return in about two minutes with gold, naquadah, goods — or a story. Incoming wormholes happen on their own: traders if you're lucky, hostiles if your iris is open.</p>
  <p><b style="color:#ffd75e">Services.</b> Shrine (religion), Infirmary (health — cottages need it), Scribe School + Theatre (manors need both), Fire Watch (dense cities burn without it).</p>
  <p><b style="color:#ffd75e">Skirmish.</b> Main menu → Skirmish. Pick world, enemy, difficulty, aggression, win condition. Goa'uld hunt your gate, Wraith hunt your people, Ori burn homes, Lucian loot gold. Jaffa Barracks defend — build them before the first raid.</p>
  <p><b style="color:#ffd75e">Controls.</b> Tap to build, drag to paint roads, pinch to zoom, drag empty ground to pan. Your city autosaves on this device.</p>
@@ -110,9 +111,37 @@ const WORLDS=[
  {id:'egypt1939',n:'Giza 1939',show:'Origins',terrain:'desert-dig',goal:'Gold 1500',desc:'The gate is dug from the sand. Catherine Langford watches.'},
 ];
 let world=WORLDS[0];
+// per-world identity: sky gradient + ground tint (marker: world-palettes-v2)
+const PALETTES={
+ abydos:{sky:['#2b1f0a','#3a2a10','#241a08'],tint:null},
+ chulak:{sky:['#2a0f08','#3d1a0c','#1c0a05'],tint:'rgba(160,60,25,.14)'},
+ cimmeria:{sky:['#0c1f16','#173524','#0a1a10'],tint:'rgba(40,120,70,.13)'},
+ landlight:{sky:['#241a2e','#3a2a10','#120a08'],tint:'rgba(120,90,180,.10)'},
+ tollana:{sky:['#0a1a2a','#123048','#081420'],tint:'rgba(60,140,200,.12)'},
+ dakara:{sky:['#1c1408','#2e2010','#140e06'],tint:'rgba(190,150,60,.10)'},
+ kheb:{sky:['#101c1a','#1c302c','#0a1412'],tint:'rgba(90,170,150,.13)'},
+ langara:{sky:['#1a1a1c','#2c2c30','#101012'],tint:'rgba(150,150,160,.10)'},
+ camelot:{sky:['#14240e','#243c16','#0e1a08'],tint:'rgba(90,160,60,.11)'},
+ heliopolis:{sky:['#0a2030','#16405a','#081826'],tint:'rgba(50,150,190,.13)'},
+ athos:{sky:['#0e2010','#1c3a1e','#0a180c'],tint:'rgba(60,140,70,.12)'},
+ atlantis:{sky:['#041826','#0a3450','#031220'],tint:'rgba(20,140,170,.16)'},
+ genii:{sky:['#1c240c','#2e3c14','#141c08'],tint:'rgba(140,170,60,.10)'},
+ sateda:{sky:['#201612','#33241c','#160e0a'],tint:'rgba(170,110,70,.13)'},
+ midway:{sky:['#050510','#0c0c24','#030308'],tint:'rgba(80,90,200,.14)'},
+ icarus:{sky:['#200c06','#38160a','#140804'],tint:'rgba(200,80,30,.14)'},
+ destiny:{sky:['#060608','#101014','#040405'],tint:'rgba(110,120,150,.16)'},
+ novus:{sky:['#12200e','#20381a','#0c180a'],tint:'rgba(80,150,70,.10)'},
+ celestis:{sky:['#2a2410','#453a18','#1c180a'],tint:'rgba(230,200,110,.15)'},
+ egypt1939:{sky:['#2b1f0a','#40300f','#241a08'],tint:'rgba(210,170,90,.08)'}};
+function palette(){return PALETTES[world.id]||PALETTES.abydos}
+// gate depth state (iris / off-world team / incoming wormhole)
+let irisClosed=false,teamReturnAt=0,teamCooldownUntil=0;
+function hasGate(){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(grid[y][x].b==='temple')return true;return false}
+function gatePos(){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(grid[y][x].b==='temple')return[x,y];return null}
 let skirmish=null;const raiders=[];
 function startRaid(){
  if(!skirmish||skirmish.enemy==='none')return;
+ if(irisClosed){msg('◎ Incoming wormhole — hostiles splat against the closed iris. Raid denied.',4200);beep(120,.4,'sawtooth');return}
  const n=2+skirmish.diff+(skirmish.aggro||1)*2+Math.floor(tick/4000);
  const names={goauld:'Jaffa raid',wraith:'Wraith culling',ori:'Ori crusade',lucian:'Lucian raiders'};
  msg('⚔️ '+names[skirmish.enemy]+' incoming — '+n+' hostiles through the gate!');
@@ -168,6 +197,8 @@ function loadWorld(w){
  gold=500;food=60;naq=0;
  document.getElementById('worldName').textContent='◎ '+w.n.toUpperCase()+' ▾';
  document.title=w.n+' — Stargate City';
+ irisClosed=false;teamReturnAt=0;teamCooldownUntil=0;
+ document.getElementById('flavor').textContent=w.show+' — '+w.desc;
  // starter settlement near center on buildable land
  let cx=20,cy=20;
  outer:for(let rad=0;rad<14;rad++)for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){
@@ -218,14 +249,15 @@ const BUILD={
  shrine:{n:'Shrine',c:40,icon:'☀️'},infirmary:{n:'Infirmary',c:35,icon:'🌿'},
  school:{n:'Scribe School',c:35,icon:'📜'},theatre:{n:'Theatre',c:40,icon:'🎭'},
  firewatch:{n:'Fire Watch',c:25,icon:'🪣'},taxoffice:{n:'Tax Office',c:30,icon:'⚖️'},
- inspect:{n:'Inspect',c:0,icon:'🔍'},erase:{n:'Clear',c:0,icon:'🧹'}};
+ inspect:{n:'Inspect',c:0,icon:'🔍'},erase:{n:'Clear',c:0,icon:'🧹'},
+ iris:{n:'Iris',c:0,icon:'◎'},team:{n:'SG Team',c:0,icon:'➤'}};
 const toolsEl=document.getElementById('tools');
 const CATS={
  '🏠 City':['road','house','well','bazaar','granary','inspect','erase'],
  '☀️ Services':['shrine','infirmary','school','theatre','firewatch','taxoffice'],
  '🌾 Farming':['farm','flax','claypit'],
  '🏺 Industry':['pottery','brewery','weaver','mine','forge'],
- '⚔️ Gate & War':['temple','barracks']};
+ '⚔️ Gate & War':['temple','barracks','iris','team']};
 let curCat='🏠 City';
 function renderTools(){
  toolsEl.innerHTML='';
@@ -240,8 +272,24 @@ function renderTools(){
  toolsEl.appendChild(sep);
  for(const k of CATS[curCat]){if(!BUILD[k])continue;
   const b=document.createElement('button');b.className='tool'+(k==tool?' sel':'');
-  b.innerHTML=BUILD[k].icon+' '+BUILD[k].n+'<small>'+BUILD[k].c+' gold</small>';
-  b.onclick=()=>{tool=k;renderTools()};
+  const label=k==='iris'?(irisClosed?'Iris: CLOSED':'Iris: open'):
+    k==='team'?(teamReturnAt?'Team off-world…':'Send SG Team'):BUILD[k].n;
+  b.innerHTML=BUILD[k].icon+' '+label+'<small>'+(k==='iris'||k==='team'?'gate control':BUILD[k].c+' gold')+'</small>';
+  b.onclick=()=>{
+   if(k==='iris'){
+     if(!hasGate()){msg('Build a Stargate first — the iris mounts on it.');return}
+     irisClosed=!irisClosed;beep(irisClosed?180:520,.25,'triangle');
+     msg(irisClosed?'Iris closed. Nothing comes through — settlers included.':'Iris open. The gate breathes again.');
+     renderTools();return}
+   if(k==='team'){
+     if(!hasGate()){msg('Build a Stargate first — teams depart through it.');return}
+     if(irisClosed){msg('Iris is closed. Open it to send a team.');return}
+     if(teamReturnAt){msg('SG team is still off-world.');return}
+     if(tick<teamCooldownUntil){msg('Team is resting. Ready again soon.');return}
+     teamReturnAt=tick+7200;beep(660,.2,'triangle');setTimeout(()=>beep(880,.3,'triangle'),180);
+     msg('SG team through the gate. Back in about two minutes — hopefully with gifts.',3600);
+     renderTools();return}
+   tool=k;renderTools()};
   toolsEl.appendChild(b);}
 }
 renderTools();
@@ -423,6 +471,29 @@ function storyTick(){
 function sim(){
  tick+=3;
  storyTick();goalTick();
+ // off-world team returns
+ if(teamReturnAt&&tick>=teamReturnAt){
+  teamReturnAt=0;teamCooldownUntil=tick+3600;
+  const roll=Math.random();
+  if(roll<.45){const g=60+Math.floor(Math.random()*90);gold+=g;
+   msg('➤ SG team returned: traded with locals, +'+g+' gold.',5200)}
+  else if(roll<.75){const n=4+Math.floor(Math.random()*6);naq+=n;
+   msg('➤ SG team returned with '+n+' naquadah from an abandoned mine.',5200)}
+  else if(roll<.9){goods.pottery+=4;goods.beer+=3;
+   msg('➤ SG team returned with pottery and beer. Morale up.',5200)}
+  else msg('➤ SG team returned empty-handed. The planet was a bust.',5200);
+  beep(880,.25,'triangle');renderTools();
+ }
+ // incoming wormhole events
+ if(hasGate()&&tick>3600&&tick%5400===0&&Math.random()<.55){
+  for(let i=0;i<7;i++)setTimeout(()=>beep(440+i*60,.18,'triangle'),i*160);
+  if(irisClosed)msg('◎ Incoming wormhole… thud. Whatever it was, the iris held.',4800);
+  else if(Math.random()<.6){const g=40+Math.floor(Math.random()*60);gold+=g;
+   msg('◎ Incoming wormhole — off-world traders! +'+g+' gold in trade.',5200)}
+  else{const gp=gatePos();
+   for(let i=0;i<2;i++)raiders.push({x:gp[0],y:gp[1],px:gp[0],py:gp[1],hp:4,ph:Math.random()*6,atk:0});
+   msg('◎ Incoming wormhole — HOSTILES through the gate! Close the iris next time!',5600)}
+ }
  // fire risk: dense cities without fire watch burn
  if(tick%3600===0&&tick>0){
   let fires=0,watches=0,buildings=[];
@@ -448,7 +519,7 @@ function sim(){
    else msg('📡 '+r.t+' You could not deliver. SGC standing falls.',5200);
  }
  // migration: settlers arrive through the gate (or from the map edge) and move into empty dwellings
- if(tick%300===0&&immigrants.length<6){
+ if(tick%300===0&&immigrants.length<6&&!irisClosed){
   let target=null;
   for(let y=0;y<GH&&!target;y++)for(let x=0;x<GW;x++){
     const c=grid[y][x];
@@ -529,10 +600,12 @@ function sim(){
  }
  if(tick%20===0){ // spawn service walkers from buildings on roads
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
-   const kind={well:'water',bazaar:'food',temple:'priest'}[c.b];
+   const kind={well:'water',bazaar:'food',temple:'priest',shrine:'priest',
+     infirmary:'priest',school:'priest',theatre:'priest'}[c.b];
    if(kind&&walkers.length<26&&Math.random()<.16){
      const adj=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>roadAt(x+dx,y+dy));
-     if(adj)spawnWalker(x+adj[0],y+adj[1],kind);
+     if(adj){spawnWalker(x+adj[0],y+adj[1],kind);
+       walkers[walkers.length-1].from=c.b;}
    }
    if(c.b==='farm'&&tick%200===0)food+=Math.round(10*staffing);
    if(c.b==='mine'&&tick%240===0)naq+=Math.round(4*staffing);
@@ -545,7 +618,7 @@ function sim(){
   }
  }
  if(tick%600===0){ // monthly: taxes + gate export
-  let tax=0,hasGate=false;
+  let tax=0,hasGate=false,hasTax=false;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
    if(c.b==='house')tax+=[0,1,3,7][c.lv];
    if(c.b==='temple')hasGate=true;
@@ -566,11 +639,11 @@ function sim(){
    if(target>=3&&(goods.beer<=0||goods.linen<=0))target=2; // manors demand beer + linen
    if(target>=2&&!(c.health>0))target=1;                 // cottages demand a healer
    if(target>=3&&!(c.edu>0&&c.fun>0))target=2;           // manors demand school + theatre
-   if(c.lv<target&&Math.random()<.4)c.lv++;
+   if(c.lv<target&&Math.random()<.55)c.lv++;
    if(c.lv>target&&Math.random()<.3)c.lv--;
    c.occ=Math.min(c.occ,[4,12,28,60][c.lv]);
    pop+=c.occ;
-   if(c.food>0&&food>0&&tick%90===0)food=Math.max(0,food-1);
+   if(c.food>0&&food>0&&tick%150===0)food=Math.max(0,food-1);
    if(c.lv>=2&&tick%900===0)goods.pottery=Math.max(0,goods.pottery-1);
    if(c.lv>=3&&tick%900===0){goods.beer=Math.max(0,goods.beer-1);goods.linen=Math.max(0,goods.linen-1)}
   }
@@ -621,7 +694,7 @@ function loop(){
  draw0();
 }
 function draw0(){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b1f0a');g.addColorStop(.5,'#3a2a10');g.addColorStop(1,'#241a08');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const pal=palette();const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,pal.sky[0]);g.addColorStop(.5,pal.sky[1]);g.addColorStop(1,pal.sky[2]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  for(let s=0;s<GW+GH;s++)for(let y=0;y<GH;y++){const x=s-y;if(x<0||x>=GW)continue;
   const c=grid[y][x];
   if(c.t===2){const wob=Math.sin(tick*.06+x*1.3+y)*8;
@@ -634,17 +707,20 @@ function draw0(){
    if(!c.b&&hash(x*3,y)>.72)palm(x,y,.8+hash(x,y*2)*.5);}
   else if(c.t===3){if(!tileSprite('t-sand',x,y))diamond(x,y,'#e2c07a','#c8a75e');
    const[sx,sy]=iso(x,y),cxp=sx,cyp=sy+TH/2*zoom;
-   ctx.strokeStyle='#b09a6e';ctx.lineCap='round';
+   ctx.strokeStyle='#7d6640';ctx.lineCap='round';
    const seg=(dx,dy)=>{const[ex,ey]=iso(x+dx,y+dy);
-     ctx.lineWidth=15*zoom;ctx.beginPath();ctx.moveTo(cxp,cyp);
+     ctx.lineWidth=19*zoom;ctx.beginPath();ctx.moveTo(cxp,cyp);
      ctx.lineTo((cxp+ex)/2,(cyp+ey+TH/2*zoom)/2);ctx.stroke();
-     ctx.strokeStyle='#cdbb96';ctx.lineWidth=11*zoom;ctx.beginPath();ctx.moveTo(cxp,cyp);
-     ctx.lineTo((cxp+ex)/2,(cyp+ey+TH/2*zoom)/2);ctx.stroke();ctx.strokeStyle='#b09a6e'};
+     ctx.strokeStyle='#d8c69c';ctx.lineWidth=12*zoom;ctx.beginPath();ctx.moveTo(cxp,cyp);
+     ctx.lineTo((cxp+ex)/2,(cyp+ey+TH/2*zoom)/2);ctx.stroke();ctx.strokeStyle='#7d6640'};
    let any=false;
    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
      if(roadAt(x+dx,y+dy)){seg(dx,dy);any=true}
    if(!any){ctx.fillStyle='#cdbb96';ctx.beginPath();ctx.ellipse(cxp,cyp,11*zoom,6*zoom,0,0,7);ctx.fill()}
-   ctx.fillStyle='#a98f63';ctx.beginPath();ctx.ellipse(cxp,cyp,4*zoom,2.2*zoom,0,0,7);ctx.fill()}
+   ctx.fillStyle='#a98f63';ctx.beginPath();ctx.ellipse(cxp,cyp,4*zoom,2.2*zoom,0,0,7);ctx.fill();
+   ctx.fillStyle='#6e5836';
+   for(let i=0;i<4;i++){const a=hash(x*7+i,y*13+i)*6.28;
+     ctx.fillRect(cxp+Math.cos(a)*13*zoom-1.4*zoom,cyp+Math.sin(a)*6.5*zoom-1.4*zoom,2.8*zoom,2.8*zoom)}}
   else if(c.t===4){if(!tileSprite('t-rock',x,y,7))diamond(x,y,'#9a7a52','#6e5436');speckle(x,y,9,'#5e4630',.7);
    const[sx,sy]=iso(x,y);ctx.fillStyle='#7a5f3d';ctx.beginPath();
    ctx.moveTo(sx-16*zoom,sy+TH*zoom*.7);ctx.lineTo(sx-4*zoom,sy-TH*zoom*.5);
@@ -675,10 +751,21 @@ function draw0(){
   else if(c.b==='taxoffice'){shadow(x,y,22);sprite('taxoffice',x,y,108)}
   else if(c.b==='granary'){shadow(x,y,24);sprite('dhd',x,y,104)}
   else if(c.b==='bazaar'){shadow(x,y,24);sprite('sgbazaar',x,y,118)}
-  else if(c.b==='temple'){shadow(x,y,30);sprite('gate',x,y,150)}
+  else if(c.b==='temple'){shadow(x,y,30);sprite('gate',x,y,150);
+    if(irisClosed){const[sx,sy]=iso(x,y);
+     ctx.save();ctx.translate(sx,sy-52*zoom);
+     const r=34*zoom;ctx.fillStyle='#8a93a3';ctx.strokeStyle='#4a505c';ctx.lineWidth=2*zoom;
+     ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();
+     ctx.strokeStyle='#5c6472';
+     for(let i=0;i<12;i++){const a=i/12*Math.PI*2;ctx.beginPath();
+       ctx.moveTo(Math.cos(a)*r*.18,Math.sin(a)*r*.18);
+       ctx.lineTo(Math.cos(a+.5)*r,Math.sin(a+.5)*r);ctx.stroke()}
+     ctx.fillStyle='#39404c';ctx.beginPath();ctx.arc(0,0,r*.16,0,7);ctx.fill();
+     ctx.restore()}}
   else if(!c.b&&c.t===1&&hash(x*3,y)>.78){sprite('palms',x,y,84)}
   else if(!c.b&&c.t===0&&hash(x*9,y*4)>.965){sprite('mothership',x,y,150)}
  }
+ if(pal.tint){ctx.fillStyle=pal.tint;ctx.fillRect(0,0,W,H)}
  // walkers sorted by depth
  const ws=[...walkers].sort((a,b)=>(a.px+a.py)-(b.px+b.py));
  for(const w of ws){const[sx,sy]=iso(w.px,w.py);const bob=Math.abs(Math.sin(w.ph))*1.1*zoom;
@@ -784,7 +871,7 @@ function put(x,y,t){const c=grid[y][x];if(t==='road')c.t=3;else c.b=t}
 // save / load (per-device, works on iPhone, Android, tablet, desktop)
 function saveGame(){
  try{localStorage.setItem('stargate-city-save',JSON.stringify({
-  world:world.id,gold,food,naq,goods,grid:grid.map(r=>r.map(c=>({t:c.t,b:c.b,lv:c.lv,occ:c.occ})))
+  world:world.id,gold,food,naq,goods,irisClosed,grid:grid.map(r=>r.map(c=>({t:c.t,b:c.b,lv:c.lv,occ:c.occ})))
  }))}catch(e){}
 }
 function loadSave(){
@@ -792,7 +879,7 @@ function loadSave(){
   if(!s)return false;
   const w=WORLDS.find(x=>x.id===s.world)||WORLDS[0];
   loadWorld(w);
-  gold=s.gold;food=s.food;naq=s.naq;goods=s.goods||goods;
+  gold=s.gold;food=s.food;naq=s.naq;goods=s.goods||goods;irisClosed=!!s.irisClosed;renderTools();
   s.grid.forEach((row,y)=>row.forEach((c,x)=>{
     if(grid[y]&&grid[y][x])Object.assign(grid[y][x],c)}));
   return true;
