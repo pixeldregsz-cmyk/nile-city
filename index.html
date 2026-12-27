@@ -19,7 +19,7 @@ canvas{display:block;touch-action:none}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span><span class="stat" id="ratings">🏛️0 💰0 ◎0</span></div>
+<div id="bar"><b id="worldName" style="cursor:pointer">◎ ABYDOS ▾</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span><span class="stat">🏺<span id="g-pot">0</span> 🍺<span id="g-beer">0</span> 🧵<span id="g-lin">0</span></span><span class="stat" id="ratings">🏛️0 💰0 ◎0</span><span class="stat" id="snd" style="cursor:pointer">🔇</span></div>
 <canvas id="c"></canvas><div id="msg"></div>
 <div id="menu" style="position:fixed;inset:0;z-index:20;overflow:hidden;background:#0d0803">
  <canvas id="menuBg" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -321,6 +321,26 @@ function stepWalkers(){
  for(let i=walkers.length-1;i>=0;i--)if(walkers[i].life<=0)walkers.splice(i,1);
 }
 const immigrants=[];
+let audioCtx=null,soundOn=false;
+function beep(freq,dur,type){
+ if(!soundOn)return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(.12,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.18));
+  o.connect(g);g.connect(audioCtx.destination);
+  o.start();o.stop(audioCtx.currentTime+(dur||.18));
+ }catch(e){}
+}
+document.addEventListener('click',e=>{
+ if(e.target&&e.target.id==='snd'){
+  soundOn=!soundOn;
+  e.target.textContent=soundOn?'🔊':'🔇';
+  if(soundOn){beep(660,.15);setTimeout(()=>beep(880,.2),140)}
+ }
+});
 // story beats: named characters, episode events per world
 const STORY={
  abydos:[
@@ -356,6 +376,22 @@ const STORY={
   {at:7200,t:'General Hammond',s:'"Your reports read well. Earth is counting on this outpost."'}]
 };
 let storyFired=new Set();
+let goalDone={};
+function goalTick(){
+ if(skirmish||goalDone[world.id]||tick%300!==0)return;
+ const g=world.goal;
+ const popNeed=(g.match(/Pop (\d+)/)||[])[1];
+ const goldNeed=(g.match(/gold (\d+)/)||[])[1];
+ const expNeed=(g.match(/export (\d+)/)||[])[1];
+ let ok=true;
+ if(popNeed&&popNow<+popNeed)ok=false;
+ if(goldNeed&&gold<+goldNeed)ok=false;
+ if(expNeed&&(window._exported||0)<+expNeed)ok=false;
+ if(ok&&(popNeed||goldNeed||expNeed)){
+  goalDone[world.id]=true;gold+=300;
+  msg('🏆 '+world.n+' complete! Goal met. +300 gold. Dial the next world when ready, Commander.',7000);
+ }
+}
 function storyTick(){
  const beats=STORY[world.id]||STORY._default;
  for(const b of beats){
@@ -368,7 +404,7 @@ function storyTick(){
 }
 function sim(){
  tick+=3;
- storyTick();
+ storyTick();goalTick();
  // fire risk: dense cities without fire watch burn
  if(tick%3600===0&&tick>0){
   let fires=0,watches=0,buildings=[];
@@ -497,7 +533,7 @@ function sim(){
    if(c.b==='temple')hasGate=true;
    if(c.b==='taxoffice')hasTax=true;}
   gold+=hasTax?Math.round(tax*1.6):tax;
-  if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;if(skirmish)skirmish.exported=(skirmish.exported||0)+sold;
+  if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;if(skirmish)skirmish.exported=(skirmish.exported||0)+sold;window._exported=(window._exported||0)+sold;
    msg('Gate trade: '+sold+' naquadah exported for '+(sold*6)+' gold. Taxes +'+tax+'.');}
   else if(tax>0)msg('Taxes collected: +'+tax+' gold.'+(hasGate?'':' Build a Stargate to export naquadah.'));
  }
@@ -821,6 +857,7 @@ function gateTravel(dest){
   chev.innerHTML=Array.from({length:7},(_,i)=>
    '<span style="color:'+(i<locked?'#ffd75e':'#5e4300')+'">▲</span>').join('');
   dmsg.textContent=locked<7?('Chevron '+locked+' encoded…'):'Chevron seven — LOCKED.';
+  beep(440+locked*60,.22,'triangle');
   if(locked>=7){
    clearInterval(iv);
    dmsg.textContent='Wormhole established. Stepping through to '+dest.n+'…';
