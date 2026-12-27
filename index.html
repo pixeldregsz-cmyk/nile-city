@@ -14,14 +14,14 @@ canvas{display:block;touch-action:none}
 .tool small{display:block;color:#d8b95c;font-size:11px}
 #msg{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><b>◎ ABYDOS</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span></div>
+<div id="bar"><b>◎ ABYDOS</b><span class="stat">🪙 <span id="gold">500</span></span><span class="stat">👥 <span id="pop">0</span></span><span class="stat">🌾 <span id="food">0</span></span><span class="stat">💎 <span id="naq">0</span></span><span class="stat">⚒️ <span id="jobs">0/0</span></span></div>
 <canvas id="c"></canvas><div id="msg"></div>
 <div id="tools"></div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-110}addEventListener('resize',rs);rs();
 const GW=18,GH=18,TW=64,TH=32;
-let cam={x:W/2,y:40},gold=500,food=60,tool='house',tick=0;
+let cam={x:W/2,y:40},gold=500,food=60,naq=0,tool='house',tick=0,staffing=1,popNow=0;
 // tile: 0 sand,1 grass(floodplain),2 water,3 road ; build: null|type
 const grid=[];
 for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
@@ -30,7 +30,7 @@ for(let y=0;y<GH;y++){grid[y]=[];for(let x=0;x<GW;x++){
 }}
 const BUILD={
  road:{n:'Road',c:2,icon:'🛤️'},house:{n:'Dwelling',c:10,icon:'🏠'},
- well:{n:'Oasis',c:15,icon:'💧'},farm:{n:'Naq. Mine',c:20,icon:'🌾',grass:1},
+ well:{n:'Oasis',c:15,icon:'💧'},farm:{n:'Grain Farm',c:20,icon:'🌾',grass:1},mine:{n:'Naq. Mine',c:35,icon:'💎'},barracks:{n:'Jaffa',c:40,icon:'⚔️'},
  granary:{n:'DHD',c:30,icon:'🏺'},bazaar:{n:'Market',c:25,icon:'🧺'},
  temple:{n:'Stargate',c:60,icon:'𓂀'},erase:{n:'Clear',c:0,icon:'🧹'}};
 const toolsEl=document.getElementById('tools');
@@ -57,6 +57,16 @@ const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','p
 function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
  const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
  ctx.drawImage(img,sx-w/2,sy+TH-h+6,w,h);return true}
+const JOBS={well:2,farm:6,mine:8,granary:3,bazaar:4,temple:6,barracks:10};
+function desirability(x,y){let d=0;
+ for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+  const gx=x+dx,gy=y+dy;if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
+  const b=grid[gy][gx].b,dist=Math.abs(dx)+Math.abs(dy);
+  if(b==='temple')d+=Math.max(0,6-dist);
+  if(b==='well'||b==='bazaar')d+=Math.max(0,4-dist);
+  if(b==='mine')d-=Math.max(0,5-dist);
+  if(b==='barracks')d-=Math.max(0,3-dist);
+ }return d}
 function spawnWalker(x,y,kind){walkers.push({x,y,px:x,py:y,kind,dir:0,life:600+Math.random()*400,ph:Math.random()*6})}
 function roadAt(x,y){return x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===3}
 function stepWalkers(){
@@ -89,20 +99,39 @@ function sim(){
      const adj=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>roadAt(x+dx,y+dy));
      if(adj)spawnWalker(x+adj[0],y+adj[1],kind);
    }
-   if(c.b==='farm'&&tick%200===0)food+=8;
+   if(c.b==='farm'&&tick%200===0)food+=Math.round(10*staffing);
+   if(c.b==='mine'&&tick%240===0)naq+=Math.round(4*staffing);
   }
+ }
+ if(tick%600===0){ // monthly: taxes + gate export
+  let tax=0,hasGate=false;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
+   if(c.b==='house')tax+=[0,1,3,7][c.lv];
+   if(c.b==='temple')hasGate=true;}
+  gold+=tax;
+  if(hasGate&&naq>0){const sold=Math.min(naq,20);naq-=sold;gold+=sold*6;
+   msg('Gate trade: '+sold+' naquadah exported for '+(sold*6)+' gold. Taxes +'+tax+'.');}
+  else if(tax>0)msg('Taxes collected: +'+tax+' gold.'+(hasGate?'':' Build a Stargate to export naquadah.'));
  }
  if(tick%30===0){let pop=0;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=grid[y][x];
    if(c.b!=='house')continue;
    c.water=Math.max(0,c.water-30);c.food=Math.max(0,c.food-30);c.god=Math.max(0,c.god-30);
    const served=(c.water>0)+(c.food>0&&food>0)+(c.god>0);
-   const target=served; // 0 hut .. 3 manor
+   let target=served; // 0 hut .. 3 manor
+   if(target===3&&desirability(x,y)<4)target=2; // manors need a desirable street
    if(c.lv<target&&Math.random()<.4)c.lv++;
    if(c.lv>target&&Math.random()<.3)c.lv--;
    pop+=[4,12,28,60][c.lv];
    if(c.food>0&&food>0&&tick%90===0)food=Math.max(0,food-1);
   }
+  popNow=pop;
+  let jobsTotal=0;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)jobsTotal+=JOBS[grid[y][x].b]||0;
+  const workers=Math.floor(pop*0.4);
+  staffing=jobsTotal===0?1:Math.min(1,workers/jobsTotal);
+  document.getElementById('jobs').textContent=workers+'/'+jobsTotal+(staffing<1?' ⚠':'');
+  document.getElementById('naq').textContent=naq;
   document.getElementById('pop').textContent=pop;
   document.getElementById('food').textContent=food;
   document.getElementById('gold').textContent=gold;
@@ -147,7 +176,9 @@ function draw(){
   if(c.b==='house'){shadow(x,y,26);
     sprite(['hut','village','house','villa'][c.lv],x,y,[92,128,112,132][c.lv])}
   else if(c.b==='well'){shadow(x,y,20);sprite('oasis',x,y,110)}
-  else if(c.b==='farm'){sprite('mine',x,y,118)}
+  else if(c.b==='farm'){sprite('farm',x,y,108)}
+  else if(c.b==='mine'){shadow(x,y,24);sprite('mine',x,y,118)}
+  else if(c.b==='barracks'){shadow(x,y,24);sprite('barracks',x,y,118)}
   else if(c.b==='granary'){shadow(x,y,24);sprite('dhd',x,y,104)}
   else if(c.b==='bazaar'){shadow(x,y,24);sprite('sgbazaar',x,y,118)}
   else if(c.b==='temple'){shadow(x,y,30);sprite('gate',x,y,150)}
@@ -179,7 +210,7 @@ cv.addEventListener('pointerup',e=>{const wasDrag=moved;drag=null;if(wasDrag)ret
  const c=grid[gy][gx],B=BUILD[tool];
  if(tool==='erase'){c.b=null;if(c.t===3)c.t=(gx<6?1:0);return}
  if(c.t===2){msg('The Nile provides. You cannot build on it.');return}
- if(B.grass&&c.t!==1){msg('Farms need floodplain grass by the Nile.');return}
+ if(B.grass&&c.t!==1){msg('Grain farms need floodplain grass by the Nile.');return}
  if(c.b){msg('Occupied.');return}
  if(gold<B.c){msg('Not enough gold.');return}
  gold-=B.c;
