@@ -233,7 +233,7 @@ function renderTools(){
   toolsEl.appendChild(b);}
 }
 renderTools();
-function msg(s){const m=document.getElementById('msg');m.textContent=s;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,2200)}
+function msg(s,dur){const m=document.getElementById('msg');m.textContent=s;m.style.opacity=1;clearTimeout(m._t);m._t=setTimeout(()=>m.style.opacity=0,dur||2200)}
 function iso(x,y){return[cam.x+(x-y)*TW/2*zoom,cam.y+(x+y)*TH/2*zoom]}
 function pick(px,py){const dx=(px-cam.x)/zoom,dy=(py-cam.y)/zoom;
  const gx=Math.floor((dy/(TH/2)+dx/(TW/2))/2),gy=Math.floor((dy/(TH/2)-dx/(TW/2))/2);
@@ -321,8 +321,54 @@ function stepWalkers(){
  for(let i=walkers.length-1;i>=0;i--)if(walkers[i].life<=0)walkers.splice(i,1);
 }
 const immigrants=[];
+// story beats: named characters, episode events per world
+const STORY={
+ abydos:[
+  {at:900,t:'Kasuf',s:'"You freed us from Ra. Now help us build a city worthy of the freedom."'},
+  {at:3600,t:'Daniel Jackson',s:'"The naquadah mines are the key, Kasuf. Earth will trade for every gram."'},
+  {at:9000,t:'Skaara',s:'"Jaffa scouts were seen beyond the dunes. We should raise barracks, friend."'},
+  {at:18000,t:'Kasuf',s:'"The people sing in the streets. Abydos lives again."'}],
+ chulak:[
+  {at:900,t:'Teal\'c',s:'"Indeed. Chulak was Apophis\' throne. Now it must become a home for free Jaffa."'},
+  {at:3600,t:'Bra\'tac',s:'"Train your Jaffa well, young one. The System Lords do not forgive rebellion."'},
+  {at:9000,t:'Rya\'c',s:'"Father, the people ask when the temple of Apophis will fall."'}],
+ cimmeria:[
+  {at:900,t:'Gairwyn',s:'"Thor protects us through the Hammer. Build, and give thanks."'},
+  {at:5400,t:'Thor (hologram)',s:'"The Asgard watch this world. Do not disappoint us."'}],
+ atlantis:[
+  {at:900,t:'Dr. Weir',s:'"We came through the gate with no way home. Make Atlantis a city again."'},
+  {at:3600,t:'Dr. McKay',s:'"ZPM levels are critical. Obviously. I\'ll be in the lab saving everyone."'},
+  {at:9000,t:'Teyla',s:'"The Wraith will come when they sense us. We must be ready."'}],
+ dakara:[
+  {at:900,t:'Bra\'tac',s:'"Dakara is sacred to all Jaffa. What we build here, history will remember."'},
+  {at:5400,t:'Teal\'c',s:'"The weapon beneath us ended the Replicators. Guard it well."'}],
+ camelot:[
+  {at:900,t:'Vala',s:'"Arthur\'s village. Treasure, darling. There\'s always treasure."'},
+  {at:5400,t:'A Prior',s:'"Hallowed are the Ori. Accept their light, or burn."'}],
+ celestis:[
+  {at:900,t:'The Doci',s:'"The Ori see all. Build in their name, and be blessed."'},
+  {at:5400,t:'Adria',s:'"Mother would be proud of this city. Hallowed are the Ori."'}],
+ destiny:[
+  {at:900,t:'Dr. Rush',s:'"Destiny is older than Atlantis. Keep her flying, whatever it takes."'},
+  {at:5400,t:'Eli Wallace',s:'"I solved the ninth chevron. Nobody\'s solved the food problem yet."'}],
+ _default:[
+  {at:1200,t:'SGC',s:'"Off-world base established. Good luck out there, SG team."'},
+  {at:7200,t:'General Hammond',s:'"Your reports read well. Earth is counting on this outpost."'}]
+};
+let storyFired=new Set();
+function storyTick(){
+ const beats=STORY[world.id]||STORY._default;
+ for(const b of beats){
+  const key=world.id+':'+b.at;
+  if(tick>=b.at&&!storyFired.has(key)){
+   storyFired.add(key);
+   msg('📖 '+b.t+': '+b.s,6500);
+  }
+ }
+}
 function sim(){
  tick+=3;
+ storyTick();
  // fire risk: dense cities without fire watch burn
  if(tick%3600===0&&tick>0){
   let fires=0,watches=0,buildings=[];
