@@ -134,6 +134,46 @@ const PALETTES={
  celestis:{sky:['#2a2410','#453a18','#1c180a'],tint:'rgba(230,200,110,.15)'},
  egypt1939:{sky:['#2b1f0a','#40300f','#241a08'],tint:'rgba(210,170,90,.08)'}};
 function palette(){return PALETTES[world.id]||PALETTES.abydos}
+
+// per-world painted identity (marker: world-art-v3): landmark sprite placed in-world,
+// terrain tile set, prop scatter, and a pre-rendered building colour variant.
+// filter is baked into offscreen copies once per world — zero per-frame cost.
+const WORLD_ART={
+ abydos:{lm:'lm-pyramid',lmName:"Ra's Pyramid",grass:['t-grass','t-forest'],sand:['t-sand','t-sand','t-cracked'],scatter:[['palms',1,.84,84],['sphinx',0,.99,120]],filter:null},
+ chulak:{lm:'lm-jaffa',lmName:'Temple of Apophis',grass:['t-forest','t-forest','t-grass'],sand:['t-cracked','t-sand'],scatter:[['prop-pines',1,.92,96]],filter:'hue-rotate(-14deg) saturate(1.2) brightness(.96)'},
+ cimmeria:{lm:'lm-norse',lmName:"Thor's Hall",grass:['t-snow','t-snow','t-forest'],sand:['t-snow','t-cracked'],scatter:[['prop-pines',1,.68,104],['prop-pines',0,.92,96]],filter:'saturate(.82) brightness(1.06) hue-rotate(8deg)'},
+ landlight:{lm:'sgtemple',lmName:'Temple of the Light',grass:['t-grass','t-forest'],sand:['t-sand','t-cracked'],scatter:[['palms',1,.86,84]],filter:'hue-rotate(24deg) saturate(1.1)'},
+ tollana:{lm:'lm-tollan',lmName:'Ion Cannon Spire',grass:['t-grass','t-grass','t-forest'],sand:['t-sand'],scatter:[['prop-pines',1,.94,90]],filter:'hue-rotate(38deg) saturate(.72) brightness(1.1)'},
+ dakara:{lm:'lm-dakara',lmName:'Dakara Temple Mount',grass:['t-grass','t-cracked'],sand:['t-cracked','t-sand'],scatter:[['prop-ruin',0,.94,104]],filter:'sepia(.28) saturate(1.15)'},
+ kheb:{lm:'lm-kheb',lmName:'Temple of Kheb',grass:['t-forest','t-grass'],sand:['t-grass','t-sand'],scatter:[['prop-pines',1,.92,92]],filter:'hue-rotate(18deg) saturate(.9) brightness(1.05)'},
+ langara:{lm:'trinium',lmName:'Naquadria Works',grass:['t-grass','t-cracked'],sand:['t-cracked','t-cracked','t-sand'],scatter:[['prop-ruin',0,.96,96]],filter:'saturate(.55) brightness(.98)'},
+ camelot:{lm:'lm-castle',lmName:"Arthur's Keep",grass:['t-grass','t-grass','t-forest'],sand:['t-grass','t-sand'],scatter:[['prop-barn',1,.95,104],['prop-pines',1,.94,92]],filter:'hue-rotate(16deg) saturate(1.12)'},
+ heliopolis:{lm:'prop-ruin',lmName:'Repository of the Four Races',grass:['t-grass','t-forest'],sand:['t-sand','t-cracked'],scatter:[['palms',1,.86,84],['prop-ruin',0,.95,100]],filter:'hue-rotate(10deg) saturate(.95) brightness(1.04)'},
+ athos:{lm:'village',lmName:'Athosian Village',grass:['t-forest','t-grass'],sand:['t-grass','t-sand'],scatter:[['prop-barn',1,.95,100],['prop-pines',1,.92,92]],filter:'hue-rotate(12deg) saturate(1.05)'},
+ atlantis:{lm:'lm-atlantis',lmName:'Atlantis Central Spire',grass:['t-grass'],sand:['t-rock','t-sand'],scatter:[],filter:'hue-rotate(42deg) saturate(.85) brightness(1.08)'},
+ genii:{lm:'prop-barn',lmName:'Genii Farmstead',grass:['t-grass','t-grass','t-forest'],sand:['t-sand','t-grass'],scatter:[['prop-barn',1,.92,104]],filter:'hue-rotate(8deg) saturate(1.08)'},
+ sateda:{lm:'prop-ruin',lmName:'Ruins of Sateda',grass:['t-cracked','t-grass'],sand:['t-cracked','t-cracked','t-sand'],scatter:[['prop-ruin',0,.9,108],['prop-ruin',1,.94,100]],filter:'saturate(.5) sepia(.3) brightness(.94)'},
+ midway:{lm:'lm-tollan',lmName:'Midway Bridge Station',grass:['t-rock'],sand:['t-rock','t-cracked'],scatter:[],filter:'hue-rotate(52deg) saturate(.6) brightness(.92)'},
+ icarus:{lm:'lm-jaffa',lmName:'Icarus Mountain Base',grass:['t-cracked','t-grass'],sand:['t-cracked','t-sand'],scatter:[['prop-ruin',0,.95,96]],filter:'hue-rotate(-20deg) saturate(1.15) brightness(.95)'},
+ destiny:{lm:'lm-atlantis',lmName:"Destiny's Gate Spire",grass:['t-rock'],sand:['t-rock','t-cracked'],scatter:[],filter:'hue-rotate(30deg) saturate(.45) brightness(.85)'},
+ novus:{lm:'prop-barn',lmName:'Novus Colony Hall',grass:['t-grass','t-forest'],sand:['t-grass','t-sand'],scatter:[['prop-barn',1,.95,100],['prop-pines',1,.92,94]],filter:'hue-rotate(10deg) saturate(1.05)'},
+ celestis:{lm:'lm-ori',lmName:'City of the Ori',grass:['t-grass'],sand:['t-sand','t-sand','t-cracked'],scatter:[['palms',1,.92,80]],filter:'sepia(.35) saturate(1.25) brightness(1.08)'},
+ egypt1939:{lm:'lm-pyramid',lmName:'The Great Pyramid, Giza',grass:['t-grass','t-forest'],sand:['t-sand','t-sand','t-cracked'],scatter:[['sphinx',0,.985,124],['palms',1,.86,84]],filter:'sepia(.45) saturate(.9) brightness(1.02)'}};
+function worldArt(){return WORLD_ART[world.id]||WORLD_ART.abydos}
+const VARIANTS={};let variantsFor=null;
+const VARIANT_SPRITES=['dwelling0','dwelling1','dwelling2','dwelling3','well','oasis','farm','mine','barracks','flaxfield','claypit','pottery','brewery','weaver','forge','shrine','infirmary','school','theatre','firewatch','taxoffice','dhd','sgbazaar','gate'];
+function makeVariants(){
+ const art=worldArt();
+ for(const k in VARIANTS)delete VARIANTS[k];
+ variantsFor=world.id;
+ if(!art.filter)return;
+ for(const n of VARIANT_SPRITES){const img=SPR[n];
+  if(!img||!img.complete||!img.naturalWidth){variantsFor=null;continue}
+  const cv2=document.createElement('canvas');cv2.width=img.naturalWidth;cv2.height=img.naturalHeight;
+  const g=cv2.getContext('2d');g.filter=art.filter;g.drawImage(img,0,0);
+  VARIANTS[n]=cv2;}
+}
+
 // gate depth state (iris / off-world team / incoming wormhole)
 let irisClosed=false,teamReturnAt=0,teamCooldownUntil=0;
 function hasGate(){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(grid[y][x].b==='temple')return true;return false}
@@ -214,6 +254,14 @@ function loadWorld(w){
  for(let rad=2;rad<12&&farms<3;rad++)for(let dy=-rad;dy<=rad&&farms<3;dy++)for(let dx=-rad;dx<=rad&&farms<3;dx++){
    const x=cx+dx,y=cy+dy;
    if(x>=0&&y>=0&&x<GW&&y<GH&&grid[y][x].t===1&&!grid[y][x].b){grid[y][x].b='farm';farms++}}
+ // landmark dressing: the world's signature painted monument, north-west of town
+ const art=worldArt();let lmPlaced=false;
+ for(let rad=6;rad<16&&!lmPlaced;rad++)
+  for(let dy=-rad;dy<=0&&!lmPlaced;dy++)for(let dx=-rad;dx<=rad&&!lmPlaced;dx++){
+   const x=cx+dx,y=cy+dy;
+   if(x>2&&y>2&&x<GW-3&&y<GH-3&&grid[y][x].t!==2&&grid[y][x].t!==3&&!grid[y][x].b){
+    grid[y][x].prop=art.lm;grid[y][x].propW=190;grid[y][x].lmName=art.lmName;lmPlaced=true;}}
+ makeVariants();
  cam.x=W/2-(cx-cy)*TW/2*zoom;cam.y=H/2.6-(cx+cy)*TH/2*zoom;
  msg(w.n+' — '+w.desc+' Goal: '+w.goal);
 }
@@ -311,10 +359,12 @@ function box(x,y,h,top,left,right){const[sx,sy]=iso(x,y);
  ctx.beginPath();ctx.moveTo(sx,sy-h);ctx.lineTo(sx+TW/2,sy+TH/2-h);ctx.lineTo(sx,sy+TH-h);ctx.lineTo(sx-TW/2,sy+TH/2-h);ctx.closePath();ctx.fillStyle=top;ctx.fill();
  ctx.strokeStyle='#0003';ctx.stroke()}
 const walkers=[];
-const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium','shrine','infirmary','school','theatre','firewatch','architect','taxoffice','guardpost','dwelling0','dwelling1','dwelling2','dwelling3']
+const SPR={};['hut','house','villa','well','farm','granary','bazaar','temple','palms','sphinx','gate','mothership','village','mine','barracks','sgtemple','sgbazaar','rings','oasis','dhd','w-water','w-food','w-jaffa','w-priest','w-farmer','w-miner','w-villager','w-sg','t-sand','t-grass','t-water','t-road','t-rock','t-forest','t-snow','t-cracked','pottery','brewery','weaver','forge','flaxfield','barleyfield','claypit','trinium','shrine','infirmary','school','theatre','firewatch','architect','taxoffice','guardpost','dwelling0','dwelling1','dwelling2','dwelling3','lm-pyramid','lm-atlantis','lm-jaffa','lm-castle','lm-dakara','lm-norse','lm-kheb','lm-tollan','lm-ori','prop-pines','prop-ruin','prop-barn']
  .forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';SPR[n]=i});
-function sprite(name,x,y,w){const img=SPR[name];if(!img||!img.complete||!img.naturalWidth)return false;
- const[sx,sy]=iso(x,y);const h=w*img.naturalHeight/img.naturalWidth;
+function sprite(name,x,y,w){const img=VARIANTS[name]||SPR[name];
+ if(!img||(img.complete===false)||!(img.naturalWidth||img.width))return false;
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const[sx,sy]=iso(x,y);const h=w*ih/iw;
  ctx.drawImage(img,sx-w*zoom/2,sy+(TH-h+6)*zoom,w*zoom,h*zoom);return true}
 const JOBS={well:2,farm:6,mine:8,granary:3,bazaar:4,temple:6,barracks:10,flax:6,claypit:4,pottery:5,brewery:5,weaver:5,forge:8,shrine:4,infirmary:4,school:4,theatre:5,firewatch:3,taxoffice:3};
 function desirability(x,y){let d=0;
@@ -670,7 +720,7 @@ function sim(){
  }
 }
 const SAND=['#e6c887','#dfc07c','#eccf92','#e2c07a'],GRASS='#6f9e42';
-function hash(x,y){let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
+function hash(x,y){let h=Math.imul(x^0x9e3779b9,0x85ebca6b)^Math.imul(y^0xc2b2ae35,0x27d4eb2f);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;h=Math.imul(h,0x297a2d39);h^=h>>>15;return(h>>>0)/4294967296}
 function speckle(x,y,n,col,a){const[sx,sy]=iso(x,y);ctx.fillStyle=col;ctx.globalAlpha=a;
  for(let i=0;i<n;i++){const r1=hash(x*10+i,y*7),r2=hash(x*3,y*11+i);
   ctx.fillRect(sx+(r1-.5)*TW*.8,sy+TH/2+(r2-.5)*TH*.7,2,1.4)}ctx.globalAlpha=1}
@@ -703,9 +753,9 @@ function draw0(){
    const ph=(tick*.7+x*23+y*11)%40;
    ctx.moveTo(sx-18+ph*.4,sy+TH/2-4);ctx.quadraticCurveTo(sx-8+ph*.4,sy+TH/2-8,sx+2+ph*.4,sy+TH/2-4);ctx.stroke();
    if(x===2&&hash(x,y)>.55)palm(x,y,.9);}
-  else if(c.t===1){if(!tileSprite(hash(x,y)>.4?'t-grass':'t-forest',x,y))diamond(x,y,GRASS,'#5d8a38');
-   if(!c.b&&hash(x*3,y)>.72)palm(x,y,.8+hash(x,y*2)*.5);}
-  else if(c.t===3){if(!tileSprite('t-sand',x,y))diamond(x,y,'#e2c07a','#c8a75e');
+  else if(c.t===1){const gt=worldArt().grass;
+   if(!tileSprite(gt[Math.floor(hash(x,y)*gt.length)%gt.length],x,y))diamond(x,y,GRASS,'#5d8a38');}
+  else if(c.t===3){if(!tileSprite(worldArt().sand[0],x,y))diamond(x,y,'#e2c07a','#c8a75e');
    const[sx,sy]=iso(x,y),cxp=sx,cyp=sy+TH/2*zoom;
    ctx.strokeStyle='#7d6640';ctx.lineCap='round';
    const seg=(dx,dy)=>{const[ex,ey]=iso(x+dx,y+dy);
@@ -728,7 +778,8 @@ function draw0(){
    ctx.fillStyle='#93744c';ctx.beginPath();
    ctx.moveTo(sx-4*zoom,sy-TH*zoom*.5);ctx.lineTo(sx+8*zoom,sy-TH*zoom*.2);
    ctx.lineTo(sx+17*zoom,sy+TH*zoom*.7);ctx.lineTo(sx+2*zoom,sy+TH*zoom*.7);ctx.closePath();ctx.fill()}
-  else{if(!tileSprite(hash(x,y)>.82?'t-cracked':'t-sand',x,y))diamond(x,y,SAND[(x*7+y*13)%4],'#c8a75e');
+  else{const st=worldArt().sand;
+   if(!tileSprite(st[Math.floor(hash(x,y)*st.length)%st.length],x,y))diamond(x,y,SAND[(x*7+y*13)%4],'#c8a75e');
    if(!c.b&&hash(x*5,y*3)>.9){const[sx,sy]=iso(x,y);ctx.fillStyle='#a9832f';
      ctx.beginPath();ctx.ellipse(sx,sy+TH/2,7,3.4,0,0,7);ctx.fill()}}
   if(c.b==='house'){shadow(x,y,26);
@@ -762,8 +813,12 @@ function draw0(){
        ctx.lineTo(Math.cos(a+.5)*r,Math.sin(a+.5)*r);ctx.stroke()}
      ctx.fillStyle='#39404c';ctx.beginPath();ctx.arc(0,0,r*.16,0,7);ctx.fill();
      ctx.restore()}}
-  else if(!c.b&&c.t===1&&hash(x*3,y)>.78){sprite('palms',x,y,84)}
-  else if(!c.b&&c.t===0&&hash(x*9,y*4)>.965){sprite('mothership',x,y,150)}
+  else if(!c.b&&c.prop){shadow(x,y,44);sprite(c.prop,x,y,c.propW||170)}
+  else if(!c.b&&(c.t===0||c.t===1)){
+   for(const[sp,tt,th,sw]of worldArt().scatter)
+    if(c.t===tt&&hash(x*3+sp.length,y*5) > th){sprite(sp,x,y,sw);break}
+   if(world.id==='abydos'&&c.t===0&&hash(x*9,y*4)>.985)sprite('mothership',x,y,150);
+  }
  }
  if(pal.tint){ctx.fillStyle=pal.tint;ctx.fillRect(0,0,W,H)}
  // walkers sorted by depth
@@ -794,6 +849,7 @@ function draw0(){
   ctx.fillStyle='#7ee787';ctx.fillRect(sx-12*zoom,sy+TH/2*zoom-60*zoom,24*zoom*Math.max(0,r.hp/8),4*zoom);
  }
  frameCount++;
+ if(variantsFor!==world.id&&frameCount%45===0)makeVariants();
  if(frameCount%3===0){try{sim();stepWalkers()}catch(e){console.error(e)}}
 
  requestAnimationFrame(loop);
@@ -835,6 +891,9 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
  const c=grid[gy][gx],B=BUILD[tool];
  if(tool==='inspect'){
    const info=document.getElementById('info');
+   if(!c.b&&c.prop){info.innerHTML='<b style="color:#ffd75e">'+(c.lmName||'Landmark')+'</b><br>The landmark of '+world.n+'. Clear it with 🧹 if you must.'+
+     ' <span style="float:right;color:#d8b95c" onclick="document.getElementById(\'info\').style.display=\'none\'">✕</span>';
+     info.style.display='block';return}
    if(!c.b){info.style.display='none';return}
    let needs=[];
    if(c.b==='house'){
@@ -856,7 +915,8 @@ cv.addEventListener('pointerup',e=>{endPointer(e);const wasDrag=moved;drag=null;
    info.style.display='block';
    return;
  }
- if(tool==='erase'){c.b=null;if(c.t===3)c.t=(gx<6?1:0);return}
+ if(tool==='erase'){c.b=null;c.prop=null;if(c.t===3)c.t=(gx<6?1:0);return}
+ if(c.prop){msg((c.lmName||'Landmark')+' stands here. Clear it first if you truly must.');return}
  if(c.t===2){msg('The Nile provides. You cannot build on it.');return}
  if(c.t===4&&tool!=='mine'){msg('Rocky hills — only naquadah mines go here.');return}
  if(B.grass&&c.t!==1){msg('Grain farms need floodplain grass by the Nile.');return}
